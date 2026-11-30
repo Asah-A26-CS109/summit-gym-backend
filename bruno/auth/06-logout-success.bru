@@ -1,0 +1,32 @@
+meta {
+  name: 06 - Logout (Success)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/logout
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:post-response {
+  if (res.getStatus() === 200) {
+    bru.setEnvVar("accessToken", "");
+    bru.setEnvVar("refreshToken", "");
+  }
+}
+
+tests {
+  test("Status harus 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("Mengembalikan message Logout berhasil", function () {
+    expect(res.getBody().message).to.equal("Logout berhasil");
+  });
+}

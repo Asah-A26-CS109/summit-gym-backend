@@ -1,0 +1,24 @@
+meta {
+  name: 01 - Login (Invalid Payload)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "bukan-email",
+    "password": ""
+  }
+}
+
+tests {
+  test("Status harus 400 Bad Request", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+}

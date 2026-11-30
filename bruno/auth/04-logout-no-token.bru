@@ -1,0 +1,21 @@
+meta {
+  name: 04 - Logout (No Token)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/logout
+  body: none
+  auth: none
+}
+
+tests {
+  test("Status harus 401 Unauthorized", function () {
+    expect(res.getStatus()).to.equal(401);
+  });
+
+  test("Message Token tidak ditemukan", function () {
+    expect(res.getBody().message).to.equal("Token tidak ditemukan");
+  });
+}
