@@ -1,0 +1,45 @@
+meta {
+  name: 05 - Refresh Token (Success)
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refresh_token": "{{refresh_token}}"
+  }
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (res.getStatus() === 200 && body?.data?.access_token) {
+    bru.setVar("access_token", body.data.access_token);
+    bru.setVar("refresh_token", body.data.refresh_token || "");
+    bru.setEnvVar("access_token", body.data.access_token);
+    bru.setEnvVar("refresh_token", body.data.refresh_token || "");
+  }
+}
+
+tests {
+  test("Mengembalikan 200 dan token baru", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedMessage = "Token berhasil diperbarui";
+  
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+  
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(body.data.access_token).to.be.a("string").and.not.empty;
+    expect(body.data.refresh_token).to.be.a("string").and.not.empty;
+  });
+}

@@ -1,0 +1,32 @@
+meta {
+  name: 04 - Refresh Token (Invalid)
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refresh_token": "refresh-token-palsu"
+  }
+}
+
+tests {
+  test("Mengembalikan 401 jika refresh_token tidak valid", function () {
+    // Arrange
+    const expectedStatus = 401;
+  
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+  
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.be.a("string");
+  });
+}
