@@ -1,0 +1,27 @@
+meta {
+  name: 06 - Logout (No Token)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/logout
+  body: none
+  auth: none
+}
+
+tests {
+  test("Mengembalikan 401 jika token tidak dikirim", function () {
+    // Arrange
+    const expectedStatus = 401;
+    const expectedMessage = "Token tidak ditemukan";
+  
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+  
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+  });
+}

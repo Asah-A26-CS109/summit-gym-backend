@@ -1,0 +1,30 @@
+meta {
+  name: 07 - Logout (Invalid Token)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/logout
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: token-palsu-tidak-valid
+}
+
+tests {
+  test("Mengembalikan 401 jika token tidak valid", function () {
+    // Arrange
+    const expectedStatus = 401;
+  
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+  
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.be.a("string");
+  });
+}

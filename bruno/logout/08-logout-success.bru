@@ -1,0 +1,40 @@
+meta {
+  name: 08 - Logout (Success)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/logout
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+script:post-response {
+  if (res.getStatus() === 200) {
+    bru.setVar("access_token", "");
+    bru.setVar("refresh_token", "");
+    bru.setEnvVar("access_token", "");
+    bru.setEnvVar("refresh_token", "");
+  }
+}
+
+tests {
+  test("Mengembalikan 200 jika logout berhasil", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedMessage = "Logout berhasil";
+  
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+  
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+  });
+}
