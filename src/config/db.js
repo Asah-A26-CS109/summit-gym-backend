@@ -5,11 +5,17 @@ if ((typeof process.env.SUPABASE_URL === 'undefined' || typeof process.env.SUPAB
     process.exit(1)
 }
 
-const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE, {
+export const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE, {
     auth: {
         autoRefreshToken: false,
         persistSession: false,
     },
 })
 
-export default supabase
+export const createAuthClient = () =>
+    createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE, {
+        auth: {
+            autoRefreshToken: false,
+            persistSession: false,
+        },
+    });
