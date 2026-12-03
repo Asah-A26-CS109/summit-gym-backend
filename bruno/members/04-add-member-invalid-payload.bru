@@ -1,0 +1,36 @@
+meta {
+  name: 04 - Add Member (Invalid Payload)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/members
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "nama_pengunjung": "Test Tanpa Field Wajib"
+  }
+}
+
+tests {
+  test("Mengembalikan 400 jika payload tidak lengkap", function () {
+    // Arrange
+    const expectedStatus = 400;
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.be.a("string");
+  });
+}

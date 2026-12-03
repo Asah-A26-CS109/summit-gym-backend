@@ -1,0 +1,38 @@
+meta {
+  name: 03 - Get All Members (Filter Status)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/members?status=Aktif
+  body: none
+  auth: bearer
+}
+
+params:query {
+  status: Aktif
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 200 dan semua hasil berstatus Aktif", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedMembershipStatus = "aktif";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.data).to.be.an("array");
+    body.data.forEach((member) => {
+      expect(member.status_membership.toLowerCase()).to.equal(expectedMembershipStatus);
+    });
+  });
+}

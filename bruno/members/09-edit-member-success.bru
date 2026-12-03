@@ -1,0 +1,37 @@
+meta {
+  name: 09 - Edit Member (Success)
+  type: http
+  seq: 9
+}
+
+patch {
+  url: {{baseUrl}}/members/{{memberId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "no_telp": "089876543210"
+  }
+}
+
+tests {
+  test("Mengembalikan 200 saat member berhasil diperbarui", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedMessage = "Member berhasil diperbarui";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+  });
+}

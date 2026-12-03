@@ -1,0 +1,31 @@
+meta {
+  name: 07 - Get Member By ID (Not Found)
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/members/999999
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 404 jika member tidak ditemukan", function () {
+    // Arrange
+    const expectedStatus = 404;
+    const expectedMessage = "Member tidak ditemukan";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+  });
+}

@@ -1,0 +1,45 @@
+meta {
+  name: 02 - Get All Members (Success)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/members
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (res.getStatus() === 200 && Array.isArray(body?.data) && body.data.length > 0) {
+    bru.setVar("memberId", String(body.data[0].id_membership));
+    bru.setEnvVar("memberId", String(body.data[0].id_membership));
+  }
+}
+
+tests {
+  test("Mengembalikan 200 dan daftar member dalam bentuk array", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedMessage = "Data seluruh member berhasil diambil";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(body.data).to.be.an("array");
+    if (body.data.length > 0) {
+      expect(body.data[0]).to.have.property("id_membership");
+      expect(body.data[0]).to.have.property("nomor_kartu");
+      expect(body.data[0]).to.have.property("status_membership");
+    }
+  });
+}

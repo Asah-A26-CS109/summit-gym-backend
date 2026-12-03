@@ -1,0 +1,36 @@
+meta {
+  name: 06 - Get Member By ID (Success)
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/members/{{memberId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 200 dan detail member sesuai ID", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedMessage = "Detail member berhasil diambil";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(body.data).to.be.an("object");
+    expect(body.data).to.have.property("id_membership");
+    expect(body.data).to.have.property("nomor_kartu");
+    expect(body.data.riwayat_membership).to.be.an("array");
+    expect(body.data.riwayat_kunjungan).to.be.an("array");
+  });
+}

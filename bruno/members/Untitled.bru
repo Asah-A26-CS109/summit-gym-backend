@@ -1,0 +1,27 @@
+meta {
+  name: Untitled
+  type: http
+  seq: 1
+}
+
+put {
+  url: {{baseUrl}}/refresh
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: eyJhbGciOiJFUzI1NiIsImtpZCI6IjA5MWJlODUzLWFmOTctNGE2Yi1hYzcyLTJkMzhiYzM1MWU4ZSIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2pteHFvdmlncmhjdmxxY2N3bGZnLnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiJhYmJhZmI0OC0xMTg2LTQ0NmItOWY5Mi00MDhmN2MyMzM4NmUiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzk2MjIwMDQ4LCJpYXQiOjE3OTYyMTY0NDgsImVtYWlsIjoic3VtbWl0LWd5bUBnbWFpbC5jb20iLCJwaG9uZSI6IiIsImFwcF9tZXRhZGF0YSI6eyJwcm92aWRlciI6ImVtYWlsIiwicHJvdmlkZXJzIjpbImVtYWlsIl19LCJ1c2VyX21ldGFkYXRhIjp7ImVtYWlsX3ZlcmlmaWVkIjp0cnVlfSwicm9sZSI6ImF1dGhlbnRpY2F0ZWQiLCJhYWwiOiJhYWwxIiwiYW1yIjpbeyJtZXRob2QiOiJwYXNzd29yZCIsInRpbWVzdGFtcCI6MTc5NjIxNjQ0OH1dLCJzZXNzaW9uX2lkIjoiZmU4MWIyNWUtNDUzYi00OTIyLWI3ZDUtMzQ1YTQyNThmMTczIiwiaXNfYW5vbnltb3VzIjpmYWxzZX0.UiB_RHqTVV5OA9QOAyYh59ZxBeT0EuTLLPgeru7b5y2SbX66URPKuCYt9ejDEsJ5_ntNcyER7BSER0lqEzluvg
+}
+
+body:json {
+  {
+    "refresh_token" : "erztyqix32rc"
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}
