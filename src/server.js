@@ -9,7 +9,7 @@ const app = express();
 
 app.use(express.json());
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
-app.use(routes);
+app.use("/api/v1", routes);
 app.use(ErrorHandler)
 
 const port = process.env.PORT;
