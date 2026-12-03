@@ -19,25 +19,29 @@ body:json {
 
 script:post-response {
   const body = res.getBody();
-  if (res.getStatus() === 200 && body?.data?.accessToken) {
-    bru.setEnvVar("accessToken", body.data.accessToken);
-    bru.setEnvVar("refreshToken", body.data.refreshToken || "");
+  if (res.getStatus() === 200 && body?.data?.access_token) {
+    bru.setVar("access_token", body.data.access_token);
+    bru.setVar("refresh_token", body.data.refresh_token || "");
+    bru.setEnvVar("access_token", body.data.access_token);
+    bru.setEnvVar("refresh_token", body.data.refresh_token || "");
   }
 }
 
 tests {
-  test("Status harus 200 OK", function () {
-    expect(res.getStatus()).to.equal(200);
-  });
+  test("Mengembalikan 200 dan access_token serta refresh_token", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedMessage = "Login berhasil";
 
-  test("Mengembalikan message Login berhasil", function () {
-    expect(res.getBody().message).to.equal("Login berhasil");
-  });
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
 
-  test("Mengembalikan accessToken dan refreshToken", function () {
-    const data = res.getBody().data;
-    expect(data).to.be.an("object");
-    expect(data.accessToken).to.be.a("string").and.not.empty;
-    expect(data.refreshToken).to.be.a("string").and.not.empty;
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(body.data).to.be.an("object");
+    expect(body.data.access_token).to.be.a("string").and.not.empty;
+    expect(body.data.refresh_token).to.be.a("string").and.not.empty;
   });
 }
