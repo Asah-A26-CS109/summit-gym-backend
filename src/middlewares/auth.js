@@ -1,4 +1,4 @@
-import supabase from "../config/db.js";
+import { supabase } from "../config/db.js";
 import AuthenticationError from "../exceptions/authentication-error.js";
 
 const verifyToken = async (req, res, next) => {
