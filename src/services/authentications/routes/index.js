@@ -1,8 +1,8 @@
 import { Router } from "express";
-import { login, logout } from "../controllers/authentication-controllers.js";
+import { login, logout, refreshToken } from "../controllers/authentication-controllers.js";
 import validate from "../../../middlewares/validate.js";
 import verifyToken from "../../../middlewares/auth.js";
-import { postAuthenticationPayloadSchema } from "../validators/schema.js";
+import { postAuthenticationPayloadSchema, putAuthenticationPayloadSchema } from "../validators/schema.js";
 
 const router = Router();
 
@@ -52,5 +52,7 @@ router.post("/login", validate(postAuthenticationPayloadSchema), login)
  *         description: Token tidak ditemukan atau tidak valid
  */
 router.post("/logout", verifyToken, logout)
+
+router.put("/refresh", validate(putAuthenticationPayloadSchema), refreshToken);
 
 export default router
