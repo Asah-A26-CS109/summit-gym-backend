@@ -1,0 +1,38 @@
+meta {
+  name: 04 - Get Subscriptions (Filter Aktif)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/subscriptions?status=aktif
+  body: none
+  auth: bearer
+}
+
+params:query {
+  status: aktif
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 200 dan semua member berstatus Aktif", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedMembershipStatus = "Aktif";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.data.members).to.be.an("array");
+    body.data.members.forEach((member) => {
+      expect(member.status_membership).to.equal(expectedMembershipStatus);
+    });
+  });
+}

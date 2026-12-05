@@ -1,0 +1,47 @@
+meta {
+  name: 02 - Get All Subscriptions & Summary (Success)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/subscriptions
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (res.getStatus() === 200 && Array.isArray(body?.data?.members) && body.data.members.length > 0) {
+    bru.setVar("memberId", String(body.data.members[0].id_membership));
+    bru.setEnvVar("memberId", String(body.data.members[0].id_membership));
+  }
+}
+
+tests {
+  test("Mengembalikan 200 beserta summary card dan daftar members", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedMessage = "Data langganan berhasil diambil";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(body.data).to.be.an("object");
+    expect(body.data.summary).to.have.all.keys(
+      "aktif",
+      "segera_berakhir",
+      "kadaluwarsa",
+      "perlu_perpanjangan"
+    );
+    expect(body.data.members).to.be.an("array");
+  });
+}

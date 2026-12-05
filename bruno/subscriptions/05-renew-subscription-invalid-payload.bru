@@ -1,0 +1,36 @@
+meta {
+  name: 05 - Renew Subscription (Invalid Payload)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/subscriptions
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "id_membership": 1
+  }
+}
+
+tests {
+  test("Mengembalikan 400 jika payload perpanjangan tidak lengkap", function () {
+    // Arrange
+    const expectedStatus = 400;
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.be.a("string");
+  });
+}

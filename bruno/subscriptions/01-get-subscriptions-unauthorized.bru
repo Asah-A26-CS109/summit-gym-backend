@@ -1,0 +1,27 @@
+meta {
+  name: 01 - Get Subscriptions (Unauthorized)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/subscriptions
+  body: none
+  auth: none
+}
+
+tests {
+  test("Mengembalikan 401 jika diakses tanpa token", function () {
+    // Arrange
+    const expectedStatus = 401;
+    const expectedMessage = "Token tidak ditemukan";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+  });
+}

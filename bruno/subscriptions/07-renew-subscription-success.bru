@@ -1,0 +1,44 @@
+meta {
+  name: 07 - Renew Subscription (Success)
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/subscriptions
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "id_membership": {{memberId}},
+    "id_paket": 2,
+    "tanggal_mulai": "2026-12-04",
+    "metode_pembayaran": "Cash",
+    "status_pembayaran": "Lunas"
+  }
+}
+
+tests {
+  test("Mengembalikan 201 saat perpanjangan membership berhasil", function () {
+    // Arrange
+    const expectedStatus = 201;
+    const expectedMessage = "Perpanjangan membership berhasil disimpan";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(body.data).to.have.all.keys("riwayat", "transaksi");
+    expect(body.data.riwayat).to.have.property("tanggal_akhir");
+    expect(body.data.transaksi).to.have.property("kode_transaksi");
+  });
+}

@@ -1,0 +1,38 @@
+meta {
+  name: 03 - Get Subscriptions (Filter Perlu Perpanjangan)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/subscriptions?status=perlu_perpanjangan
+  body: none
+  auth: bearer
+}
+
+params:query {
+  status: perlu_perpanjangan
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 200 dan hanya member Segera Berakhir atau Kadaluwarsa", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const allowedStatuses = ["Segera Berakhir", "Kadaluwarsa"];
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.data.members).to.be.an("array");
+    body.data.members.forEach((member) => {
+      expect(allowedStatuses).to.include(member.status_membership);
+    });
+  });
+}
