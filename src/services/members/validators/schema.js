@@ -1,5 +1,14 @@
 import Joi from "joi";
 
+export const getMembersQuerySchema = Joi.object({
+    nama: Joi.string().allow(""),
+    status: Joi.string()
+        .valid("Aktif", "Segera Berakhir", "Kadaluwarsa")
+        .insensitive(),
+    paket: Joi.string().allow(""),
+    risiko_ai: Joi.string().allow(""),
+});
+
 export const postMemberPayloadSchema = Joi.object({
     // Tabel pengunjung
     nama_pengunjung: Joi.string().required(),
