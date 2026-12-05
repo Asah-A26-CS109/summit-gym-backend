@@ -1,0 +1,34 @@
+meta {
+  name: 11 - Get Members (Invalid Query Status)
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/members?status=StatusNgawur
+  body: none
+  auth: bearer
+}
+
+params:query {
+  status: StatusNgawur
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 400 jika query status tidak valid", function () {
+    // Arrange
+    const expectedStatus = 400;
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.be.a("string");
+  });
+}
