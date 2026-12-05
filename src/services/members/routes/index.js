@@ -2,7 +2,7 @@ import { Router } from "express";
 import { addNewMember, editMemberById, getAllMembers, getMemberById } from "../controllers/member-controllers.js";
 import verifyToken from "../../../middlewares/auth.js";
 import validate from "../../../middlewares/validate.js";
-import { patchMemberPayloadSchema, postMemberPayloadSchema } from "../validators/schema.js";
+import { getMembersQuerySchema, patchMemberPayloadSchema, postMemberPayloadSchema } from "../validators/schema.js";
 
 const router = Router();
 
@@ -94,7 +94,7 @@ const router = Router();
  *       401:
  *         description: Token tidak ditemukan atau tidak valid
  */
-router.get("/members", verifyToken, getAllMembers);
+router.get("/members", verifyToken, validate(getMembersQuerySchema, "query"), getAllMembers);
 
 /**
  * @swagger
