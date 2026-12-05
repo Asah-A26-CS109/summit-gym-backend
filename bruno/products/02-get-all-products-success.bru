@@ -1,0 +1,43 @@
+meta {
+  name: 02 - Get All Products & Summary (Success)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/products
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 200 beserta summary card dan daftar produk", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedMessage = "Data seluruh produk berhasil diambil";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(body.data).to.be.an("object");
+    expect(body.data.summary).to.have.all.keys(
+      "total_produk",
+      "total_stok",
+      "jumlah_kategori"
+    );
+    expect(body.data.products).to.be.an("array");
+    if (body.data.products.length > 0) {
+      expect(body.data.products[0]).to.have.property("id_produk");
+      expect(body.data.products[0]).to.have.property("kode_produk");
+      expect(body.data.products[0]).to.have.property("status_stok");
+    }
+  });
+}

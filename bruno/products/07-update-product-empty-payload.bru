@@ -1,0 +1,34 @@
+meta {
+  name: 07 - Update Product (Empty Payload)
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/products/{{productId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("Mengembalikan 400 jika payload edit kosong", function () {
+    // Arrange
+    const expectedStatus = 400;
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.be.a("string");
+  });
+}

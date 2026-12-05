@@ -1,0 +1,52 @@
+meta {
+  name: 06 - Add Product (Success)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/products
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "nama_produk": "Protein Shake Test 300ml",
+    "kategori_produk": "Minuman",
+    "harga_produk": 18000,
+    "stok": 24
+  }
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (res.getStatus() === 201 && body?.data?.id_produk) {
+    bru.setVar("productId", String(body.data.id_produk));
+    bru.setEnvVar("productId", String(body.data.id_produk));
+  }
+}
+
+tests {
+  test("Mengembalikan 201 dan data produk baru beserta kode_produk", function () {
+    // Arrange
+    const expectedStatus = 201;
+    const expectedMessage = "Produk berhasil ditambahkan";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(body.data).to.be.an("object");
+    expect(body.data).to.have.property("id_produk");
+    expect(body.data.kode_produk).to.match(/^PRD-\d{3,}$/);
+    expect(body.data.status_stok).to.equal("Tersedia");
+  });
+}

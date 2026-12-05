@@ -1,0 +1,43 @@
+meta {
+  name: 08 - Update Product (Success)
+  type: http
+  seq: 8
+}
+
+patch {
+  url: {{baseUrl}}/products/{{productId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "harga_produk": 20000,
+    "stok": 8
+  }
+}
+
+tests {
+  test("Mengembalikan 200 dengan stok terupdate dan status Stok Menipis", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedMessage = "Produk berhasil diperbarui";
+    const expectedHarga = 20000;
+    const expectedStok = 8;
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(body.data.harga_produk).to.equal(expectedHarga);
+    expect(body.data.stok).to.equal(expectedStok);
+    expect(body.data.status_stok).to.equal("Stok Menipis");
+  });
+}

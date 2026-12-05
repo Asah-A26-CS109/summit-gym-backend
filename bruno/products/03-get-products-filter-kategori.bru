@@ -1,0 +1,38 @@
+meta {
+  name: 03 - Get Products (Filter Kategori Minuman)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/products?kategori=Minuman
+  body: none
+  auth: bearer
+}
+
+params:query {
+  kategori: Minuman
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 200 dan semua produk berkategori Minuman", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedKategori = "Minuman";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.data.products).to.be.an("array");
+    body.data.products.forEach((product) => {
+      expect(product.kategori_produk).to.equal(expectedKategori);
+    });
+  });
+}

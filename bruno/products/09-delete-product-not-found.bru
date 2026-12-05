@@ -1,0 +1,31 @@
+meta {
+  name: 09 - Delete Product (Not Found)
+  type: http
+  seq: 9
+}
+
+delete {
+  url: {{baseUrl}}/products/999999
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 404 jika produk tidak ditemukan", function () {
+    // Arrange
+    const expectedStatus = 404;
+    const expectedMessage = "Produk tidak ditemukan";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+  });
+}
