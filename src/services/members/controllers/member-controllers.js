@@ -1,10 +1,11 @@
 import { supabase } from "../../../config/db.js"
+import NotFoundError from "../../../exceptions/not-found-error.js"
 import response from "../../../utils/response.js"
 import getMembershipStatus from "../utils/membership-status.js"
 import pickDefined from "../utils/pick-defined.js"
 
 export const getAllMembers = async (req, res, next) => {
-    const { nama, status, paket, risiko } = req.query;
+    const { nama, status, paket, risiko_ai } = req.validated;
 
     let query = supabase.from("membership")
         .select("pengunjung!inner (id_pengunjung, nama_pengunjung, no_telp), id_membership, nomor_kartu, riwayat_membership (id_riwayat, paket (id_paket, nama_paket), tanggal_mulai, tanggal_akhir)")
@@ -63,7 +64,7 @@ export const getMemberById = async (req, res, next) => {
     };
 
     if (!data) {
-        return response(res, 404, "Member tidak ditemukan", null);
+        return next(new NotFoundError("Member tidak ditemukan"))
     }
 
     const result = {
@@ -221,8 +222,9 @@ export const editMemberById = async (req, res, next) => {
         .maybeSingle();
 
     if (errMember) return next(errMember);
+
     if (!member) {
-        return response(res, 404, "Member tidak ditemukan", null);
+        return next(new NotFoundError("Member tidak ditemukan"))
     }
 
     const latestRiwayat = member.riwayat_membership?.[0] ?? null;
