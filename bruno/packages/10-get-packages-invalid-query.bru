@@ -1,0 +1,34 @@
+meta {
+  name: 10 - Get Packages (Invalid Query Param)
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/packages?satuan_durasi=Tahun
+  body: none
+  auth: bearer
+}
+
+params:query {
+  satuan_durasi: Tahun
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 400 jika satuan_durasi tidak valid", function () {
+    // Arrange
+    const expectedStatus = 400;
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.be.a("string");
+  });
+}

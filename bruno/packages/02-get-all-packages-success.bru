@@ -1,0 +1,37 @@
+meta {
+  name: 02 - Get All Packages (Success)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/packages
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 200 dan daftar paket dalam bentuk array", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedMessage = "Data seluruh paket berhasil diambil";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(body.data).to.be.an("array");
+    if (body.data.length > 0) {
+      expect(body.data[0]).to.have.property("id_paket");
+      expect(body.data[0]).to.have.property("nama_paket");
+      expect(body.data[0]).to.have.property("harga");
+    }
+  });
+}

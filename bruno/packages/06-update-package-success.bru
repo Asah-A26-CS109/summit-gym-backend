@@ -1,0 +1,39 @@
+meta {
+  name: 06 - Update Package (Success)
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/packages/{{packageId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "harga": 425000
+  }
+}
+
+tests {
+  test("Mengembalikan 200 dan harga paket terupdate", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedMessage = "Paket berhasil diperbarui";
+    const expectedHarga = 425000;
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(Number(body.data.harga)).to.equal(expectedHarga);
+  });
+}

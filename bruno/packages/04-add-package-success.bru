@@ -1,0 +1,51 @@
+meta {
+  name: 04 - Add Package (Success)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/packages
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "nama_paket": "Gym",
+    "durasi": 3,
+    "satuan_durasi": "Bulan",
+    "harga": 400000
+  }
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (res.getStatus() === 201 && body?.data?.id_paket) {
+    bru.setVar("packageId", String(body.data.id_paket));
+    bru.setEnvVar("packageId", String(body.data.id_paket));
+  }
+}
+
+tests {
+  test("Mengembalikan 201 dan data paket baru", function () {
+    // Arrange
+    const expectedStatus = 201;
+    const expectedMessage = "Paket berhasil ditambahkan";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(body.data).to.be.an("object");
+    expect(body.data).to.have.property("id_paket");
+    expect(body.data.durasi).to.equal(3);
+  });
+}
