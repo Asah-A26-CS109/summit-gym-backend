@@ -8,7 +8,7 @@ export const getAllMembers = async (req, res, next) => {
     const { nama, status, paket, risiko_ai } = req.validated;
 
     let query = supabase.from("membership")
-        .select("pengunjung!inner (id_pengunjung, nama_pengunjung, no_telp), id_membership, nomor_kartu, riwayat_membership (id_riwayat, paket (id_paket, nama_paket), tanggal_mulai, tanggal_akhir)")
+        .select("pengunjung!inner (id_pengunjung, nama_pengunjung, no_telp, jenis_kelamin), id_membership, nomor_kartu, riwayat_membership (id_riwayat, paket (id_paket, nama_paket), tanggal_mulai, tanggal_akhir)")
         .order("tanggal_mulai", {
             referencedTable: "riwayat_membership", ascending: false,
         }).limit(1, {
