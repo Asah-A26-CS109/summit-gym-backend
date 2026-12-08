@@ -1,0 +1,38 @@
+meta {
+  name: 03 - Get Transactions (Filter Pemasukan)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/transactions?jenis=Pemasukan
+  body: none
+  auth: bearer
+}
+
+params:query {
+  jenis: Pemasukan
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 200 dan hanya transaksi berjenis Pemasukan", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedJenis = "Pemasukan";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.data.transactions).to.be.an("array");
+    body.data.transactions.forEach((trx) => {
+      expect(trx.jenis_transaksi).to.equal(expectedJenis);
+    });
+  });
+}

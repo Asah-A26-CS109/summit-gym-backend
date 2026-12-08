@@ -1,0 +1,34 @@
+meta {
+  name: 04 - Get Transactions (Invalid Query Jenis)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/transactions?jenis=Ngawur
+  body: none
+  auth: bearer
+}
+
+params:query {
+  jenis: Ngawur
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 400 jika query jenis tidak valid", function () {
+    // Arrange
+    const expectedStatus = 400;
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.be.a("string");
+  });
+}

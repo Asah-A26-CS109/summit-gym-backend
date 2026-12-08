@@ -1,0 +1,46 @@
+meta {
+  name: 06 - Add Income (Product Not Found)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/transactions/income
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "id_kategori": 1,
+    "metode_pembayaran": "QRIS",
+    "status_pembayaran": "Lunas",
+    "tanggal_transaksi": "2026-12-08T10:00:00.000Z",
+    "deskripsi": "Test produk tidak ditemukan",
+    "item_penjualan": [
+      {
+        "id_produk": 999999,
+        "jumlah_item": 1
+      }
+    ]
+  }
+}
+
+tests {
+  test("Mengembalikan 404 jika id_produk tidak ditemukan", function () {
+    // Arrange
+    const expectedStatus = 404;
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.include("tidak ditemukan");
+  });
+}

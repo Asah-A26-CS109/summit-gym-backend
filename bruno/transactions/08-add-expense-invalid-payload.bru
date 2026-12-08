@@ -1,0 +1,37 @@
+meta {
+  name: 08 - Add Expense (Invalid Payload)
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/transactions/expense
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "id_kategori": 1,
+    "total_transaksi": -10000
+  }
+}
+
+tests {
+  test("Mengembalikan 400 jika payload pengeluaran tidak valid", function () {
+    // Arrange
+    const expectedStatus = 400;
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.be.a("string");
+  });
+}

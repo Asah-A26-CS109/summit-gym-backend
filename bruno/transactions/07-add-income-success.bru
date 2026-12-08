@@ -1,0 +1,50 @@
+meta {
+  name: 07 - Add Income (Success With Items)
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/transactions/income
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "id_kategori": 1,
+    "metode_pembayaran": "Cash",
+    "status_pembayaran": "Lunas",
+    "tanggal_transaksi": "2026-12-08T10:00:00.000Z",
+    "deskripsi": "Penjualan produk F&B test",
+    "item_penjualan": [
+      {
+        "id_produk": 1,
+        "jumlah_item": 1
+      }
+    ]
+  }
+}
+
+tests {
+  test("Mengembalikan 201 dengan kode_transaksi, total_transaksi otomatis, dan detail_transaksi", function () {
+    // Arrange
+    const expectedStatus = 201;
+    const expectedMessage = "Pemasukan baru berhasil ditambahkan";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(body.data).to.have.property("kode_transaksi");
+    expect(Number(body.data.total_transaksi)).to.be.above(0);
+    expect(body.data.detail_transaksi).to.be.an("array").with.lengthOf(1);
+  });
+}
