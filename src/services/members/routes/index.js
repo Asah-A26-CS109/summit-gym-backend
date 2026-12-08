@@ -1,8 +1,9 @@
 import { Router } from "express";
-import { addNewMember, editMemberById, getAllMembers, getMemberById } from "../controllers/member-controllers.js";
+import { addNewMember, editMemberById, getAllMembers, getMemberById, getMemberSubscriptions, getMemberVisits } from "../controllers/member-controllers.js";
 import verifyToken from "../../../middlewares/auth.js";
 import validate from "../../../middlewares/validate.js";
 import { getMembersQuerySchema, patchMemberPayloadSchema, postMemberPayloadSchema } from "../validators/schema.js";
+import { paginationQuerySchema } from "../../../utils/pagination.js";
 
 const router = Router();
 
@@ -10,12 +11,20 @@ const router = Router();
  * @swagger
  * /members:
  *   get:
- *     summary: Ambil seluruh data member
- *     description: Mengembalikan daftar seluruh member beserta riwayat paket terakhir dan status membership. Mendukung filter opsional melalui query parameter.
+ *     summary: Ambil seluruh data member (dengan pagination)
+ *     description: Mengembalikan daftar member per halaman (8 data per halaman) beserta riwayat paket terakhir, status membership, dan metadata pagination. Mendukung filter opsional melalui query parameter.
  *     tags: [Members]
  *     security:
  *       - bearerAuth: []
  *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Nomor halaman pagination (8 data per halaman)
+ *         example: 1
  *       - in: query
  *         name: nama
  *         schema:
@@ -35,7 +44,7 @@ const router = Router();
  *         description: Filter berdasarkan nama paket
  *         example: Gym
  *       - in: query
- *         name: risiko
+ *         name: risiko_ai
  *         schema:
  *           type: string
  *         description: Filter berdasarkan tingkat risiko AI (opsional)
@@ -54,43 +63,67 @@ const router = Router();
  *                   type: string
  *                   example: Data seluruh member berhasil diambil
  *                 data:
- *                   type: array
- *                   items:
- *                     type: object
- *                     properties:
- *                       id_membership:
- *                         type: integer
- *                         example: 1
- *                       nomor_kartu:
- *                         type: string
- *                         example: MBR-1001
- *                       id_riwayat:
- *                         type: integer
- *                         example: 10
- *                       nama_paket:
- *                         type: string
- *                         example: Gym
- *                       tanggal_mulai:
- *                         type: string
- *                         format: date
- *                         example: "2026-12-01"
- *                       tanggal_akhir:
- *                         type: string
- *                         format: date
- *                         example: "2026-12-31"
- *                       nama:
- *                         type: string
- *                         example: Budi Santoso
- *                       no_telp:
- *                         type: string
- *                         example: "081234567890"
- *                       status_membership:
- *                         type: string
- *                         enum: [Aktif, Segera Berakhir, Kadaluwarsa]
- *                         example: Aktif
- *                       risiko_ai:
- *                         type: string
- *                         example: Rendah
+ *                   type: object
+ *                   properties:
+ *                     members:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           id_membership:
+ *                             type: integer
+ *                             example: 1
+ *                           nomor_kartu:
+ *                             type: string
+ *                             example: MBR-1001
+ *                           id_riwayat:
+ *                             type: integer
+ *                             example: 10
+ *                           nama_paket:
+ *                             type: string
+ *                             example: Gym
+ *                           tanggal_mulai:
+ *                             type: string
+ *                             format: date
+ *                             example: "2026-12-01"
+ *                           tanggal_akhir:
+ *                             type: string
+ *                             format: date
+ *                             example: "2026-12-31"
+ *                           nama:
+ *                             type: string
+ *                             example: Budi Santoso
+ *                           jenis_kelamin:
+ *                             type: string
+ *                             enum: [Laki-Laki, Wanita]
+ *                             example: Laki-Laki
+ *                           no_telp:
+ *                             type: string
+ *                             example: "081234567890"
+ *                           status_membership:
+ *                             type: string
+ *                             enum: [Aktif, Segera Berakhir, Kadaluwarsa]
+ *                             example: Aktif
+ *                           risiko_ai:
+ *                             type: string
+ *                             example: Rendah
+ *                     pagination:
+ *                       type: object
+ *                       properties:
+ *                         page:
+ *                           type: integer
+ *                           example: 1
+ *                         limit:
+ *                           type: integer
+ *                           example: 8
+ *                         total_data:
+ *                           type: integer
+ *                           example: 25
+ *                         total_pages:
+ *                           type: integer
+ *                           example: 4
+ *       400:
+ *         description: Query parameter tidak valid
  *       401:
  *         description: Token tidak ditemukan atau tidak valid
  */
@@ -100,8 +133,8 @@ router.get("/members", verifyToken, validate(getMembersQuerySchema, "query"), ge
  * @swagger
  * /members/{id}:
  *   get:
- *     summary: Ambil detail member berdasarkan ID
- *     description: Mengembalikan detail lengkap 1 member beserta daftar riwayat membership dan riwayat kunjungannya.
+ *     summary: Ambil profil detail member berdasarkan ID
+ *     description: Mengembalikan informasi profil detail 1 member. Untuk daftar riwayat kunjungan dan riwayat membership, gunakan endpoint `/members/{id}/visits` dan `/members/{id}/subscriptions`.
  *     tags: [Members]
  *     security:
  *       - bearerAuth: []
@@ -152,6 +185,142 @@ router.get("/members", verifyToken, validate(getMembersQuerySchema, "query"), ge
  *                     risiko_ai:
  *                       type: string
  *                       example: Rendah
+ *       401:
+ *         description: Token tidak ditemukan atau tidak valid
+ *       404:
+ *         description: Member tidak ditemukan
+ */
+router.get("/members/:id", verifyToken, getMemberById);
+
+/**
+ * @swagger
+ * /members/{id}/visits:
+ *   get:
+ *     summary: Ambil riwayat kunjungan member (dengan pagination)
+ *     description: Mengembalikan daftar riwayat kunjungan (check-in/check-out & loker) milik 1 member dengan pagination 8 data per halaman.
+ *     tags: [Members]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: ID membership (`id_membership`)
+ *         example: 1
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Nomor halaman pagination (8 data per halaman)
+ *         example: 1
+ *     responses:
+ *       200:
+ *         description: Riwayat kunjungan member berhasil diambil
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: Riwayat kunjungan member berhasil diambil
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     riwayat_kunjungan:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           id_kunjungan:
+ *                             type: integer
+ *                             example: 103
+ *                           tanggal_kunjungan:
+ *                             type: string
+ *                             format: date
+ *                             example: "2026-12-02"
+ *                           waktu_check_in:
+ *                             type: string
+ *                             example: "17:00:00"
+ *                           waktu_check_out:
+ *                             type: string
+ *                             example: "18:25:00"
+ *                           nomor_loker:
+ *                             type: string
+ *                             example: L-03
+ *                     pagination:
+ *                       type: object
+ *                       properties:
+ *                         page:
+ *                           type: integer
+ *                           example: 1
+ *                         limit:
+ *                           type: integer
+ *                           example: 8
+ *                         total_data:
+ *                           type: integer
+ *                           example: 12
+ *                         total_pages:
+ *                           type: integer
+ *                           example: 2
+ *       400:
+ *         description: Query parameter tidak valid
+ *       401:
+ *         description: Token tidak ditemukan atau tidak valid
+ *       404:
+ *         description: Member tidak ditemukan
+ */
+router.get("/members/:id/visits", verifyToken, validate(paginationQuerySchema, "query"), getMemberVisits);
+
+/**
+ * @swagger
+ * /members/{id}/subscriptions:
+ *   get:
+ *     summary: Ambil riwayat membership member (dengan pagination)
+ *     description: Mengembalikan daftar riwayat paket langganan milik 1 member (diurutkan dari yang terbaru) dengan pagination 8 data per halaman.
+ *     tags: [Members]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: ID membership (`id_membership`)
+ *         example: 1
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Nomor halaman pagination (8 data per halaman)
+ *         example: 1
+ *     responses:
+ *       200:
+ *         description: Riwayat membership member berhasil diambil
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: Riwayat membership member berhasil diambil
+ *                 data:
+ *                   type: object
+ *                   properties:
  *                     riwayat_membership:
  *                       type: array
  *                       items:
@@ -162,7 +331,7 @@ router.get("/members", verifyToken, validate(getMembersQuerySchema, "query"), ge
  *                             example: 10
  *                           nama_paket:
  *                             type: string
- *                             example: Gym
+ *                             example: Gym+Treadmill
  *                           tanggal_mulai:
  *                             type: string
  *                             format: date
@@ -173,31 +342,31 @@ router.get("/members", verifyToken, validate(getMembersQuerySchema, "query"), ge
  *                             example: "2026-12-31"
  *                           status_membership:
  *                             type: string
+ *                             enum: [Aktif, Segera Berakhir, Kadaluwarsa]
  *                             example: Aktif
- *                     riwayat_kunjungan:
- *                       type: array
- *                       items:
- *                         type: object
- *                         properties:
- *                           tanggal_kunjungan:
- *                             type: string
- *                             format: date
- *                             example: "2026-12-02"
- *                           waktu_check_in:
- *                             type: string
- *                             example: "08:30:00"
- *                           waktu_check_out:
- *                             type: string
- *                             example: "10:15:00"
- *                           nomor_loker:
- *                             type: string
- *                             example: LKR010
+ *                     pagination:
+ *                       type: object
+ *                       properties:
+ *                         page:
+ *                           type: integer
+ *                           example: 1
+ *                         limit:
+ *                           type: integer
+ *                           example: 8
+ *                         total_data:
+ *                           type: integer
+ *                           example: 3
+ *                         total_pages:
+ *                           type: integer
+ *                           example: 1
+ *       400:
+ *         description: Query parameter tidak valid
  *       401:
  *         description: Token tidak ditemukan atau tidak valid
  *       404:
  *         description: Member tidak ditemukan
  */
-router.get("/members/:id", verifyToken, getMemberById);
+router.get("/members/:id/subscriptions", verifyToken, validate(paginationQuerySchema, "query"), getMemberSubscriptions);
 
 /**
  * @swagger
