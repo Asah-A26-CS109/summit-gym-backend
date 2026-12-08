@@ -1,6 +1,7 @@
 import { supabase } from "../../../config/db.js"
 import NotFoundError from "../../../exceptions/not-found-error.js"
 import response from "../../../utils/response.js"
+import generateTransactionCode from "../../../utils/transaction-code.js"
 import getMembershipStatus from "../utils/membership-status.js"
 import pickDefined from "../utils/pick-defined.js"
 
@@ -278,27 +279,25 @@ export const addNewMember = async (req, res, next) => {
     if (errRiwayat) return next(errRiwayat);
 
     // Ambil data transaksi terakhir untuk generate kode_transaksi
-    const { data: lastTransaksi, error: errLastTransaksi } = await supabase
+    const { data: latestTransaction, error: errLatestTransaction } = await supabase
         .from("transaksi")
         .select("kode_transaksi")
         .order("id_transaksi", { ascending: false })
         .limit(1)
         .maybeSingle();
 
-    if (errLastTransaksi) return next(errLastTransaksi);
+    if (errLatestTransaction) return next(errLatestTransaction);
 
-    const lastTrxNumber = lastTransaksi?.kode_transaksi
-        ? Number(lastTransaksi.kode_transaksi.split("-")[1])
-        : 0;
-    const kode_transaksi = `TRX-${String(lastTrxNumber + 1).padStart(4, "0")}`;
+    const latestTransactionCode = latestTransaction.kode_transaksi
+    const transactionCode = generateTransactionCode(latestTransactionCode)
 
     // Insert transaksi
-    const { data: transaksi, error: errTransaksi } = await supabase
+    const { error: errTransaksi } = await supabase
         .from("transaksi")
         .insert({
             id_kategori: 1,
             id_riwayat: riwayat.id_riwayat,
-            kode_transaksi,
+            kode_transaksi : transactionCode,
             metode_pembayaran,
             status_pembayaran,
             total_transaksi: riwayat.paket.harga,
@@ -308,7 +307,7 @@ export const addNewMember = async (req, res, next) => {
 
     if (errTransaksi) return next(errTransaksi)
 
-    return response(res, 201, "Member berhasil ditambahkan");
+    return response(res, 201, "Member berhasil ditambahkan", null);
 }
 
 export const editMemberById = async (req, res, next) => {
