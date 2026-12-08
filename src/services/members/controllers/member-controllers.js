@@ -5,7 +5,7 @@ import getMembershipStatus from "../utils/membership-status.js"
 import pickDefined from "../utils/pick-defined.js"
 
 export const getAllMembers = async (req, res, next) => {
-    const { nama, status, paket, risiko_ai } = req.validated;
+    const { nama, status, paket, page, risiko_ai } = req.validated;
 
     let query = supabase.from("membership")
         .select("pengunjung!inner (id_pengunjung, nama_pengunjung, no_telp, jenis_kelamin), id_membership, nomor_kartu, riwayat_membership (id_riwayat, paket (id_paket, nama_paket), tanggal_mulai, tanggal_akhir)")
@@ -33,8 +33,9 @@ export const getAllMembers = async (req, res, next) => {
             nama_paket: riwayat?.paket?.nama_paket ?? null,
             tanggal_mulai: riwayat?.tanggal_mulai ?? null,
             tanggal_akhir: riwayat?.tanggal_akhir ?? null,
-            nama: item.pengunjung.nama_pengunjung,
-            no_telp: item.pengunjung.no_telp,
+            nama: item.pengunjung?.nama_pengunjung,
+            jenis_kelamin: item.pengunjung?.jenis_kelamin,
+            no_telp: item.pengunjung?.no_telp,
             status_membership: getMembershipStatus(riwayat),
             risiko_ai: "Rendah"
         }
@@ -48,20 +49,38 @@ export const getAllMembers = async (req, res, next) => {
         result = result.filter((item) => item.nama_paket?.toLowerCase() === paket.toLowerCase());
     }
 
-    return response(res, 200, "Data seluruh member berhasil diambil", result)
+    // Pagination
+    const limit = 8;
+    const totalData = result.length;
+    const totalPages = Math.ceil(totalData / limit);
+    const startIndex = (page - 1) * limit;
+    const paginatedMembers = result.slice(startIndex, startIndex + limit);
+
+    return response(res, 200, "Data seluruh member berhasil diambil", {
+        members: paginatedMembers,
+        pagination: {
+            page,
+            limit,
+            total_data: totalData,
+            total_pages: totalPages,
+        },
+    });
+
 }
 
 export const getMemberById = async (req, res, next) => {
     const { id } = req.params;
     const { data, error } = await supabase
         .from("membership")
-        .select("id_membership, nomor_kartu, pengunjung (nama_pengunjung, jenis_kelamin, no_telp, alamat_pengunjung), riwayat_membership (id_riwayat, paket (nama_paket), tanggal_mulai, tanggal_akhir, kunjungan(tanggal_kunjungan, waktu_check_in, waktu_check_out, nomor_loker))")
+        .select("id_membership, nomor_kartu, pengunjung (nama_pengunjung, jenis_kelamin, no_telp, alamat_pengunjung)")
         .eq("id_membership", id)
         .maybeSingle();
 
     if (error) {
         return next(error)
     };
+
+    // riwayat_membership (kunjungan(tanggal_kunjungan, waktu_check_in, waktu_check_out, nomor_loker)
 
     if (!data) {
         return next(new NotFoundError("Member tidak ditemukan"))
@@ -75,17 +94,103 @@ export const getMemberById = async (req, res, next) => {
         no_telp: data.pengunjung?.no_telp ?? null,
         alamat_pengunjung: data.pengunjung?.alamat_pengunjung ?? null,
         risiko_ai: "Rendah",
-        riwayat_membership: data?.riwayat_membership.map((r) => ({
-            id_riwayat: r.id_riwayat,
-            nama_paket: r.paket?.nama_paket ?? null,
-            tanggal_mulai: r.tanggal_mulai,
-            tanggal_akhir: r.tanggal_akhir,
-            status_membership: getMembershipStatus(r)
-        })),
-        riwayat_kunjungan: data.riwayat_membership?.flatMap((r) => r.kunjungan)
     };
 
     return response(res, 200, "Detail member berhasil diambil", result);
+}
+
+export const getMemberSubscriptions = async (req, res, next) => {
+    const { id } = req.params;
+    const { page } = req.validated;
+
+    // Cek apakah member ada
+    const { data: member, error: errMember } = await supabase
+        .from("membership")
+        .select("id_membership")
+        .eq("id_membership", id)
+        .maybeSingle();
+
+    if (errMember) return next(errMember);
+    if (!member) return next(new NotFoundError("Member tidak ditemukan"));
+
+    const limit = 8;
+    const startIndex = (page - 1) * limit;
+    const endIndex = startIndex + limit - 1;
+
+    const { data, count, error } = await supabase
+        .from("riwayat_membership")
+        .select("id_riwayat, paket (nama_paket), tanggal_mulai, tanggal_akhir", { count: "exact" })
+        .eq("id_membership", id)
+        .range(startIndex, endIndex)
+        .order("tanggal_mulai", { ascending: false })
+
+    if (error) return next(error)
+
+    const riwayat_membership = data.map((r) => ({
+        id_riwayat: r.id_riwayat,
+        nama_paket: r.paket?.nama_paket ?? null,
+        tanggal_mulai: r.tanggal_mulai,
+        tanggal_akhir: r.tanggal_akhir,
+        status_membership: getMembershipStatus(r),
+    }));
+
+    const totalData = count ?? 0;
+    const totalPages = Math.ceil(totalData / limit);
+
+    return response(res, 200, "Riwayat membership member berhasil diambil", {
+        riwayat_membership: riwayat_membership,
+        pagination: {
+            page,
+            limit,
+            total_data: totalData,
+            total_pages: totalPages,
+        }
+    });
+}
+
+export const getMemberVisits = async (req, res, next) => {
+    const { id } = req.params;
+    const { page } = req.validated;
+
+    // Cek apakah member ada
+    const { data: member, error: errMember } = await supabase
+        .from("membership")
+        .select("id_membership")
+        .eq("id_membership", id)
+        .maybeSingle();
+
+    if (errMember) return next(errMember);
+    if (!member) return next(new NotFoundError("Member tidak ditemukan"));
+
+    // Ambil riwayat kunjungan milik member dengan pagination
+    const limit = 8;
+    const startIndex = (page - 1) * limit;
+    const endIndex = startIndex + limit - 1;
+
+    const { data, count, error } = await supabase
+        .from("kunjungan")
+        .select("id_kunjungan, tanggal_kunjungan, waktu_check_in, waktu_check_out, nomor_loker, riwayat_membership!inner (id_membership)", { count: "exact" })
+        .eq("riwayat_membership.id_membership", id)
+        .order("waktu_check_in", { ascending: false })
+        .range(startIndex, endIndex);
+
+    if (error) return next(error);
+
+    // Buang properti riwayat_membership dari hasil response
+    const riwayat_kunjungan = data.map(({ riwayat_membership, ...visit }) => visit);
+
+    const totalData = count ?? 0;
+    const totalPages = Math.ceil(totalData / limit);
+
+    return response(res, 200, "Riwayat kunjungan member berhasil diambil", {
+        riwayat_kunjungan,
+        pagination: {
+            page,
+            limit,
+            total_data: totalData,
+            total_pages: totalPages,
+        },
+    });
 }
 
 export const addNewMember = async (req, res, next) => {
