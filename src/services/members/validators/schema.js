@@ -1,13 +1,15 @@
 import Joi from "joi";
 
+import { paginationQuerySchema } from "../../../utils/pagination.js";
+
 export const getMembersQuerySchema = Joi.object({
-    nama: Joi.string().allow(""),
-    status: Joi.string()
-        .valid("Aktif", "Segera Berakhir", "Kadaluwarsa")
-        .insensitive(),
-    paket: Joi.string().allow(""),
-    risiko_ai: Joi.string().allow(""),
-});
+  nama: Joi.string().allow(""),
+  status: Joi.string()
+    .valid("Aktif", "Segera Berakhir", "Kadaluwarsa")
+    .insensitive(),
+  paket: Joi.string().allow(""),
+  risiko_ai: Joi.string().allow(""),
+}).concat(paginationQuerySchema);
 
 export const postMemberPayloadSchema = Joi.object({
     // Tabel pengunjung
