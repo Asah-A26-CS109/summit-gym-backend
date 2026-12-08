@@ -29,6 +29,7 @@ tests {
 
     // Assert
     expect(actualStatus).to.equal(expectedStatus);
-    expect(body.data).to.be.an("array").that.is.empty;
+    expect(body.data.members).to.be.an("array").that.is.empty;
+    expect(body.data.pagination.total_data).to.equal(0);
   });
 }

@@ -30,8 +30,8 @@ tests {
 
     // Assert
     expect(actualStatus).to.equal(expectedStatus);
-    expect(body.data).to.be.an("array");
-    body.data.forEach((member) => {
+    expect(body.data.members).to.be.an("array");
+    body.data.members.forEach((member) => {
       expect(member.status_membership.toLowerCase()).to.equal(expectedMembershipStatus);
     });
   });

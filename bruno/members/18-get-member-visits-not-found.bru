@@ -1,0 +1,31 @@
+meta {
+  name: 18 - Get Member Visits (Not Found)
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{baseUrl}}/members/999999/visits
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 404 jika member tidak ditemukan", function () {
+    // Arrange
+    const expectedStatus = 404;
+    const expectedMessage = "Member tidak ditemukan";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+  });
+}

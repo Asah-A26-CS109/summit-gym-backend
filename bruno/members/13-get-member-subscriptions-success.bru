@@ -1,0 +1,41 @@
+meta {
+  name: 13 - Get Member Subscriptions (Success)
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/members/{{memberId}}/subscriptions?page=1
+  body: none
+  auth: bearer
+}
+
+params:query {
+  page: 1
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 200 beserta riwayat_membership (maks 8) dan pagination", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedMessage = "Riwayat membership member berhasil diambil";
+    const expectedLimit = 8;
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(body.data.riwayat_membership).to.be.an("array");
+    expect(body.data.riwayat_membership.length).to.be.at.most(expectedLimit);
+    expect(body.data.pagination).to.have.all.keys("page", "limit", "total_data", "total_pages");
+    expect(body.data.pagination.page).to.equal(1);
+    expect(body.data.pagination.limit).to.equal(expectedLimit);
+  });
+}

@@ -15,7 +15,7 @@ auth:bearer {
 }
 
 tests {
-  test("Mengembalikan 200 dan detail member sesuai ID", function () {
+  test("Mengembalikan 200 dan detail profil member sesuai ID", function () {
     // Arrange
     const expectedStatus = 200;
     const expectedMessage = "Detail member berhasil diambil";
@@ -30,7 +30,6 @@ tests {
     expect(body.data).to.be.an("object");
     expect(body.data).to.have.property("id_membership");
     expect(body.data).to.have.property("nomor_kartu");
-    expect(body.data.riwayat_membership).to.be.an("array");
-    expect(body.data.riwayat_kunjungan).to.be.an("array");
+    expect(body.data).to.have.property("nama_pengunjung");
   });
 }
