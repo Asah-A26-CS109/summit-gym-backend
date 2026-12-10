@@ -82,6 +82,10 @@ const router = Router();
  *                           nama_paket:
  *                             type: string
  *                             example: Gym
+ *                           durasi_paket:
+ *                             type: integer
+ *                             description: Durasi paket dalam satuan hari (durasi bulan x 30)
+ *                             example: 30
  *                           tanggal_mulai:
  *                             type: string
  *                             format: date
@@ -100,6 +104,9 @@ const router = Router();
  *                           no_telp:
  *                             type: string
  *                             example: "081234567890"
+ *                           alamat_pengunjung:
+ *                             type: string
+ *                             example: Jl. Merdeka No. 10, Bandung
  *                           status_membership:
  *                             type: string
  *                             enum: [Aktif, Segera Berakhir, Kadaluwarsa]
@@ -185,6 +192,10 @@ router.get("/members", verifyToken, validate(getMembersQuerySchema, "query"), ge
  *                     nama_paket:
  *                       type: string
  *                       example: Gym+Treadmill
+ *                     durasi_paket:
+ *                       type: integer
+ *                       description: Durasi paket dalam satuan hari (durasi bulan x 30)
+ *                       example: 30
  *                     tanggal_mulai:
  *                       type: string
  *                       format: date

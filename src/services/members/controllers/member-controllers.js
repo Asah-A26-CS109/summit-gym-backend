@@ -9,7 +9,7 @@ export const getAllMembers = async (req, res, next) => {
     const { nama, status, paket, page, risiko_ai } = req.validated;
 
     let query = supabase.from("membership")
-        .select("pengunjung!inner (id_pengunjung, nama_pengunjung, no_telp, jenis_kelamin), id_membership, nomor_kartu, riwayat_membership (id_riwayat, paket (id_paket, nama_paket), tanggal_mulai, tanggal_akhir)")
+        .select("pengunjung!inner (id_pengunjung, nama_pengunjung, no_telp, jenis_kelamin, alamat_pengunjung), id_membership, nomor_kartu, riwayat_membership (id_riwayat, paket (id_paket, nama_paket, durasi), tanggal_mulai, tanggal_akhir)")
         .order("id_membership", { ascending: false })
         .order("tanggal_mulai", {
             referencedTable: "riwayat_membership", ascending: false,
@@ -33,11 +33,13 @@ export const getAllMembers = async (req, res, next) => {
             nomor_kartu: item.nomor_kartu,
             id_riwayat: riwayat?.id_riwayat,
             nama_paket: riwayat?.paket?.nama_paket ?? null,
+            durasi_paket: riwayat?.paket?.durasi ? riwayat.paket.durasi * 30 : null,
             tanggal_mulai: riwayat?.tanggal_mulai ?? null,
             tanggal_akhir: riwayat?.tanggal_akhir ?? null,
             nama: item.pengunjung?.nama_pengunjung,
             jenis_kelamin: item.pengunjung?.jenis_kelamin,
             no_telp: item.pengunjung?.no_telp,
+            alamat_pengunjung: item.pengunjung?.alamat_pengunjung ?? null,
             status_membership: getMembershipStatus(riwayat),
             risiko_ai: "Rendah"
         }
@@ -74,7 +76,7 @@ export const getMemberById = async (req, res, next) => {
     const { id } = req.params;
     const { data, error } = await supabase
         .from("membership")
-        .select("id_membership, nomor_kartu, pengunjung (nama_pengunjung, jenis_kelamin, no_telp, alamat_pengunjung), riwayat_membership (tanggal_mulai, tanggal_akhir, paket (nama_paket))")
+        .select("id_membership, nomor_kartu, pengunjung (nama_pengunjung, jenis_kelamin, no_telp, alamat_pengunjung), riwayat_membership (tanggal_mulai, tanggal_akhir, paket (nama_paket, durasi))")
         .eq("id_membership", id)
         .order("tanggal_mulai", {
             referencedTable: "riwayat_membership",
@@ -101,6 +103,7 @@ export const getMemberById = async (req, res, next) => {
         no_telp: data.pengunjung?.no_telp ?? null,
         alamat_pengunjung: data.pengunjung?.alamat_pengunjung ?? null,
         nama_paket: latestRiwayat?.paket?.nama_paket ?? null,
+        durasi_paket: latestRiwayat?.paket?.durasi ? latestRiwayat.paket.durasi * 30 : null,
         tanggal_mulai: latestRiwayat?.tanggal_mulai ?? null,
         tanggal_akhir: latestRiwayat?.tanggal_akhir ?? null,
         status_membership: getMembershipStatus(latestRiwayat),
