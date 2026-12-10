@@ -1,8 +1,8 @@
 import { Router } from "express";
-import { addNewMember, editMemberById, getAllMembers, getMemberById, getMemberSubscriptions, getMemberVisits } from "../controllers/member-controllers.js";
+import { addNewMember, editMemberById, getAllMembers, getMemberById, getMemberSubscriptions, getMemberVisits, upgradeMembershipById } from "../controllers/member-controllers.js";
 import verifyToken from "../../../middlewares/auth.js";
 import validate from "../../../middlewares/validate.js";
-import { getMembersQuerySchema, patchMemberPayloadSchema, postMemberPayloadSchema } from "../validators/schema.js";
+import { getMembersQuerySchema, patchMemberPayloadSchema, postMemberPayloadSchema, upgradeMemberPayloadSchema } from "../validators/schema.js";
 import { paginationQuerySchema } from "../../../utils/pagination.js";
 
 const router = Router();
@@ -82,7 +82,13 @@ const router = Router();
  *                           nama_paket:
  *                             type: string
  *                             example: Gym
- *                           durasi_paket:
+ *                           harga_paket:
+ *                             type: number
+ *                             example: 150000
+ *                           durasi_bulan:
+ *                             type: integer
+ *                             example: 1
+ *                           durasi_hari:
  *                             type: integer
  *                             description: Durasi paket dalam satuan hari (durasi bulan x 30)
  *                             example: 30
@@ -192,7 +198,13 @@ router.get("/members", verifyToken, validate(getMembersQuerySchema, "query"), ge
  *                     nama_paket:
  *                       type: string
  *                       example: Gym+Treadmill
- *                     durasi_paket:
+ *                     harga_paket:
+ *                       type: number
+ *                       example: 200000
+ *                     durasi_bulan:
+ *                       type: integer
+ *                       example: 1
+ *                     durasi_hari:
  *                       type: integer
  *                       description: Durasi paket dalam satuan hari (durasi bulan x 30)
  *                       example: 30
@@ -514,5 +526,48 @@ router.post("/members", verifyToken, validate(postMemberPayloadSchema), addNewMe
  *         description: Member tidak ditemukan
  */
 router.patch("/members/:id", verifyToken, validate(patchMemberPayloadSchema), editMemberById);
+
+/**
+ * @swagger
+ * /members/upgrade:
+ *   post:
+ *     summary: Upgrade paket membership aktif ke Gym+Treadmill
+ *     description: Menaikkan paket membership aktif dari `Gym` ke `Gym+Treadmill` dengan durasi yang sama tanpa mengubah `tanggal_mulai` dan `tanggal_akhir`, lalu otomatis mencatat selisih biaya ke tabel `transaksi`.
+ *     tags: [Members]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - id_membership
+ *               - metode_pembayaran
+ *               - status_pembayaran
+ *             properties:
+ *               id_membership:
+ *                 type: integer
+ *                 example: 1
+ *               metode_pembayaran:
+ *                 type: string
+ *                 enum: [Cash, Transfer, QRIS]
+ *                 example: Cash
+ *               status_pembayaran:
+ *                 type: string
+ *                 enum: [Belum_Bayar, Lunas]
+ *                 example: Lunas
+ *     responses:
+ *       200:
+ *         description: Paket membership berhasil di-upgrade
+ *       400:
+ *         description: Member tidak punya paket aktif atau sudah Gym+Treadmill
+ *       401:
+ *         description: Token tidak ditemukan atau tidak valid
+ *       404:
+ *         description: Member atau paket tujuan upgrade tidak ditemukan
+ */
+router.post("/members/upgrade", verifyToken, validate(upgradeMemberPayloadSchema), upgradeMembershipById);
 
 export default router;
