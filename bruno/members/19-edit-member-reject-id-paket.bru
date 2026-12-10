@@ -1,0 +1,36 @@
+meta {
+  name: 19 - Edit Member (Reject Only id_paket)
+  type: http
+  seq: 19
+}
+
+patch {
+  url: {{baseUrl}}/members/{{memberId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "id_paket": 2
+  }
+}
+
+tests {
+  test("Mengembalikan 400 jika hanya mengirim id_paket (tidak diizinkan di edit member)", function () {
+    // Arrange
+    const expectedStatus = 400;
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.be.a("string");
+  });
+}

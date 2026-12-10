@@ -16,12 +16,13 @@ auth:bearer {
 
 body:json {
   {
-    "no_telp": "089876543210"
+    "no_telp": "089876543210",
+    "tanggal_mulai": "2026-12-10"
   }
 }
 
 tests {
-  test("Mengembalikan 200 saat member berhasil diperbarui", function () {
+  test("Mengembalikan 200 saat profil dan tanggal_mulai member berhasil diperbarui", function () {
     // Arrange
     const expectedStatus = 200;
     const expectedMessage = "Member berhasil diperbarui";
