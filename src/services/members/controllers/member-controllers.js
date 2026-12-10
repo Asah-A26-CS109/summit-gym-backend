@@ -1,4 +1,5 @@
 import { supabase } from "../../../config/db.js"
+import InvariantError from "../../../exceptions/invariant-error.js"
 import NotFoundError from "../../../exceptions/not-found-error.js"
 import response from "../../../utils/response.js"
 import generateTransactionCode from "../../../utils/transaction-code.js"
@@ -9,7 +10,7 @@ export const getAllMembers = async (req, res, next) => {
     const { nama, status, paket, page, risiko_ai } = req.validated;
 
     let query = supabase.from("membership")
-        .select("pengunjung!inner (id_pengunjung, nama_pengunjung, no_telp, jenis_kelamin, alamat_pengunjung), id_membership, nomor_kartu, riwayat_membership (id_riwayat, paket (id_paket, nama_paket, durasi), tanggal_mulai, tanggal_akhir)")
+        .select("pengunjung!inner (id_pengunjung, nama_pengunjung, no_telp, jenis_kelamin, alamat_pengunjung), id_membership, nomor_kartu, riwayat_membership (id_riwayat, paket (id_paket, nama_paket, durasi, harga), tanggal_mulai, tanggal_akhir)")
         .order("id_membership", { ascending: false })
         .order("tanggal_mulai", {
             referencedTable: "riwayat_membership", ascending: false,
@@ -33,7 +34,9 @@ export const getAllMembers = async (req, res, next) => {
             nomor_kartu: item.nomor_kartu,
             id_riwayat: riwayat?.id_riwayat,
             nama_paket: riwayat?.paket?.nama_paket ?? null,
-            durasi_paket: riwayat?.paket?.durasi ? riwayat.paket.durasi * 30 : null,
+            harga_paket: riwayat?.paket?.harga ? Number(riwayat.paket.harga) : null,
+            durasi_bulan: riwayat?.paket?.durasi ?? null,
+            durasi_hari: riwayat?.paket?.durasi ? riwayat.paket.durasi * 30 : null,
             tanggal_mulai: riwayat?.tanggal_mulai ?? null,
             tanggal_akhir: riwayat?.tanggal_akhir ?? null,
             nama: item.pengunjung?.nama_pengunjung,
@@ -76,7 +79,7 @@ export const getMemberById = async (req, res, next) => {
     const { id } = req.params;
     const { data, error } = await supabase
         .from("membership")
-        .select("id_membership, nomor_kartu, pengunjung (nama_pengunjung, jenis_kelamin, no_telp, alamat_pengunjung), riwayat_membership (tanggal_mulai, tanggal_akhir, paket (nama_paket, durasi))")
+        .select("id_membership, nomor_kartu, pengunjung (nama_pengunjung, jenis_kelamin, no_telp, alamat_pengunjung), riwayat_membership (tanggal_mulai, tanggal_akhir, paket (nama_paket, durasi, harga))")
         .eq("id_membership", id)
         .order("tanggal_mulai", {
             referencedTable: "riwayat_membership",
@@ -103,7 +106,9 @@ export const getMemberById = async (req, res, next) => {
         no_telp: data.pengunjung?.no_telp ?? null,
         alamat_pengunjung: data.pengunjung?.alamat_pengunjung ?? null,
         nama_paket: latestRiwayat?.paket?.nama_paket ?? null,
-        durasi_paket: latestRiwayat?.paket?.durasi ? latestRiwayat.paket.durasi * 30 : null,
+        harga_paket: latestRiwayat?.paket?.harga ? Number(latestRiwayat.paket.harga) : null,
+        durasi_bulan: latestRiwayat?.paket?.durasi ?? null,
+        durasi_hari: latestRiwayat?.paket?.durasi ? latestRiwayat.paket.durasi * 30 : null,
         tanggal_mulai: latestRiwayat?.tanggal_mulai ?? null,
         tanggal_akhir: latestRiwayat?.tanggal_akhir ?? null,
         status_membership: getMembershipStatus(latestRiwayat),
@@ -310,7 +315,7 @@ export const addNewMember = async (req, res, next) => {
         .insert({
             id_kategori: 1,
             id_riwayat: riwayat.id_riwayat,
-            kode_transaksi : transactionCode,
+            kode_transaksi: transactionCode,
             metode_pembayaran,
             status_pembayaran,
             total_transaksi: riwayat.paket.harga,
@@ -392,3 +397,102 @@ export const editMemberById = async (req, res, next) => {
 
     return response(res, 200, "Member berhasil diperbarui");
 }
+
+export const upgradeMembershipById = async (req, res, next) => {
+    const { id_membership, status_pembayaran, metode_pembayaran } = req.validated;
+
+    // Cek apakah member ada
+    const { data: membership, error: errMembership } = await supabase
+        .from("membership")
+        .select("id_membership")
+        .eq("id_membership", id_membership)
+        .maybeSingle();
+
+    if (errMembership) return next(errMembership);
+    if (!membership) return next(new NotFoundError("Member tidak ditemukan"));
+
+    // Ambil riwayat paket terakhir yang masih berlangsung
+    const currentDate = new Date().toLocaleDateString("en-CA");
+    const { data: riwayatMembership, error: errRiwayatMembership } = await supabase
+        .from("riwayat_membership")
+        .select("id_riwayat, tanggal_mulai, tanggal_akhir, paket(id_paket, nama_paket, durasi, harga)")
+        .eq("id_membership", membership.id_membership)
+        .gte("tanggal_akhir", currentDate)
+        .order("tanggal_akhir", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+    if (errRiwayatMembership) return next(errRiwayatMembership);
+    if (!riwayatMembership) {
+        return next(new InvariantError("Member tidak memiliki paket aktif untuk di-upgrade"));
+    }
+
+    const currentPackage = riwayatMembership.paket;
+    if (currentPackage?.nama_paket === "Gym+Treadmill") {
+        return next(new InvariantError("Member sudah menggunakan paket Gym+Treadmill"));
+    }
+
+    // Ambil paket Gym+Treadmill dengan durasi yang sama
+    const { data: targetPaket, error: errPaket } = await supabase
+        .from("paket")
+        .select("id_paket, nama_paket, durasi, harga")
+        .eq("nama_paket", "Gym+Treadmill")
+        .eq("satuan_durasi", "Bulan")
+        .eq("durasi", currentPackage.durasi)
+        .maybeSingle();
+
+    if (errPaket) return next(errPaket);
+    if (!targetPaket) {
+        return next(new NotFoundError("Paket untuk upgrade tidak ditemukan"));
+    }
+
+    // Hitung selisih biaya upgrade
+    const selisihBiaya = Number(targetPaket.harga) - Number(currentPackage.harga);
+    if (selisihBiaya < 0) {
+        return next(new InvariantError("Selisih biaya upgrade tidak valid"));
+    }
+
+    // Update id_paket pada riwayat_membership aktif 
+    const { data: updatedRiwayat, error: errUpdateRiwayat } = await supabase
+        .from("riwayat_membership")
+        .update({ id_paket: targetPaket.id_paket })
+        .eq("id_riwayat", riwayatMembership.id_riwayat)
+        .select("id_riwayat, id_membership, id_paket, tanggal_mulai, tanggal_akhir")
+        .single();
+
+    if (errUpdateRiwayat) return next(errUpdateRiwayat);
+
+    // Generate kode_transaksi & catat selisih biaya ke tabel transaksi
+    const { data: latestTransaction, error: errLatestTransaction } = await supabase
+        .from("transaksi")
+        .select("kode_transaksi")
+        .order("id_transaksi", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+    if (errLatestTransaction) return next(errLatestTransaction);
+
+    const kode_transaksi = generateTransactionCode(latestTransaction?.kode_transaksi ?? null);
+
+    const { data: transaksi, error: errTransaksi } = await supabase
+        .from("transaksi")
+        .insert({
+            id_kategori: 9,
+            id_riwayat: updatedRiwayat.id_riwayat,
+            kode_transaksi,
+            metode_pembayaran,
+            status_pembayaran,
+            total_transaksi: selisihBiaya,
+            tanggal_transaksi: new Date().toISOString(),
+            deskripsi: `Upgrade paket ke ${targetPaket.nama_paket} (${targetPaket.durasi} Bulan)`,
+        })
+        .select()
+        .single();
+
+    if (errTransaksi) return next(errTransaksi);
+
+    return response(res, 200, "Paket membership berhasil di-upgrade", {
+        riwayat: updatedRiwayat,
+        transaksi,
+    });
+};
