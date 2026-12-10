@@ -182,6 +182,21 @@ router.get("/members", verifyToken, validate(getMembersQuerySchema, "query"), ge
  *                     alamat_pengunjung:
  *                       type: string
  *                       example: Jl. Merdeka No. 10, Bandung
+ *                     nama_paket:
+ *                       type: string
+ *                       example: Gym+Treadmill
+ *                     tanggal_mulai:
+ *                       type: string
+ *                       format: date
+ *                       example: "2026-12-01"
+ *                     tanggal_akhir:
+ *                       type: string
+ *                       format: date
+ *                       example: "2026-12-31"
+ *                     status_membership:
+ *                       type: string
+ *                       enum: [Aktif, Segera Berakhir, Kadaluwarsa]
+ *                       example: Aktif
  *                     risiko_ai:
  *                       type: string
  *                       example: Rendah
@@ -473,21 +488,10 @@ router.post("/members", verifyToken, validate(postMemberPayloadSchema), addNewMe
  *                 type: integer
  *                 description: Opsional; jika tidak diisi akan memperbarui riwayat terakhir
  *                 example: 10
- *               id_paket:
- *                 type: integer
- *                 example: 4
  *               tanggal_mulai:
  *                 type: string
  *                 format: date
  *                 example: "2026-12-05"
- *               metode_pembayaran:
- *                 type: string
- *                 enum: [Cash, Transfer, QRIS]
- *                 example: Transfer
- *               status_pembayaran:
- *                 type: string
- *                 enum: [Belum_Bayar, Lunas]
- *                 example: Lunas
  *     responses:
  *       200:
  *         description: Member berhasil diperbarui

@@ -74,19 +74,24 @@ export const getMemberById = async (req, res, next) => {
     const { id } = req.params;
     const { data, error } = await supabase
         .from("membership")
-        .select("id_membership, nomor_kartu, pengunjung (nama_pengunjung, jenis_kelamin, no_telp, alamat_pengunjung)")
+        .select("id_membership, nomor_kartu, pengunjung (nama_pengunjung, jenis_kelamin, no_telp, alamat_pengunjung), riwayat_membership (tanggal_mulai, tanggal_akhir, paket (nama_paket))")
         .eq("id_membership", id)
+        .order("tanggal_mulai", {
+            referencedTable: "riwayat_membership",
+            ascending: false,
+        })
+        .limit(1, { referencedTable: "riwayat_membership" })
         .maybeSingle();
 
     if (error) {
-        return next(error)
-    };
-
-    // riwayat_membership (kunjungan(tanggal_kunjungan, waktu_check_in, waktu_check_out, nomor_loker)
+        return next(error);
+    }
 
     if (!data) {
-        return next(new NotFoundError("Member tidak ditemukan"))
+        return next(new NotFoundError("Member tidak ditemukan"));
     }
+
+    const latestRiwayat = data.riwayat_membership?.[0] ?? null;
 
     const result = {
         id_membership: data.id_membership,
@@ -95,6 +100,10 @@ export const getMemberById = async (req, res, next) => {
         jenis_kelamin: data.pengunjung?.jenis_kelamin ?? null,
         no_telp: data.pengunjung?.no_telp ?? null,
         alamat_pengunjung: data.pengunjung?.alamat_pengunjung ?? null,
+        nama_paket: latestRiwayat?.paket?.nama_paket ?? null,
+        tanggal_mulai: latestRiwayat?.tanggal_mulai ?? null,
+        tanggal_akhir: latestRiwayat?.tanggal_akhir ?? null,
+        status_membership: getMembershipStatus(latestRiwayat),
         risiko_ai: "Rendah",
     };
 
@@ -204,7 +213,7 @@ export const addNewMember = async (req, res, next) => {
         id_paket,
         tanggal_mulai,
         metode_pembayaran,
-        status_pembayaran
+        status_pembayaran,
     } = req.validated
 
     // Insert pengunjung
@@ -289,7 +298,7 @@ export const addNewMember = async (req, res, next) => {
 
     if (errLatestTransaction) return next(errLatestTransaction);
 
-    const latestTransactionCode = latestTransaction.kode_transaksi
+    const latestTransactionCode = latestTransaction?.kode_transaksi ?? null;
     const transactionCode = generateTransactionCode(latestTransactionCode)
 
     // Insert transaksi
@@ -314,10 +323,10 @@ export const addNewMember = async (req, res, next) => {
 export const editMemberById = async (req, res, next) => {
     const { id: idMember } = req.params;
 
-    // Ambil data member & riwayat terakhir untuk referensi id_pengunjung dan id_riwayat
+    // Ambil data member & riwayat terakhir beserta durasi paketnya
     const { data: member, error: errMember } = await supabase
         .from("membership")
-        .select("id_membership, id_pengunjung, riwayat_membership (id_riwayat, id_paket, tanggal_mulai)")
+        .select("id_membership, id_pengunjung, riwayat_membership (id_riwayat, id_paket, tanggal_mulai, paket (durasi))")
         .eq("id_membership", idMember)
         .order("tanggal_mulai", {
             referencedTable: "riwayat_membership",
@@ -329,7 +338,7 @@ export const editMemberById = async (req, res, next) => {
     if (errMember) return next(errMember);
 
     if (!member) {
-        return next(new NotFoundError("Member tidak ditemukan"))
+        return next(new NotFoundError("Member tidak ditemukan"));
     }
 
     const latestRiwayat = member.riwayat_membership?.[0] ?? null;
@@ -343,13 +352,7 @@ export const editMemberById = async (req, res, next) => {
     ]);
 
     const riwayatMembershipData = pickDefined(req.validated, [
-        "id_paket",
         "tanggal_mulai",
-    ]);
-
-    const transaksiData = pickDefined(req.validated, [
-        "metode_pembayaran",
-        "status_pembayaran",
     ]);
 
     // Update tabel pengunjung HANYA jika ada field-nya yang dikirim
@@ -362,41 +365,23 @@ export const editMemberById = async (req, res, next) => {
         if (error) return next(error);
     }
 
-    // Update tabel riwayat_membership HANYA jika id_paket atau tanggal_mulai dikirim
+    // Update tabel riwayat_membership HANYA jika tanggal_mulai dikirim
     if (Object.keys(riwayatMembershipData).length > 0 && targetIdRiwayat) {
-        const idPaket = riwayatMembershipData.id_paket ?? latestRiwayat?.id_paket;
-        const tanggalMulai = riwayatMembershipData.tanggal_mulai ?? latestRiwayat?.tanggal_mulai;
+        const durasiPaket = latestRiwayat?.paket?.durasi;
+        if (!durasiPaket) {
+            return next(new NotFoundError("Paket pada riwayat membership tidak ditemukan"));
+        }
 
-        const { data: paket, error: errPaket } = await supabase
-            .from("paket")
-            .select("durasi, harga")
-            .eq("id_paket", idPaket)
-            .single();
-
-        if (errPaket) return next(errPaket);
+        const tanggalMulai = new Date(riwayatMembershipData.tanggal_mulai);
+        const tanggalMulaiFormatted = tanggalMulai.toLocaleDateString("en-CA");
 
         const akhir = new Date(tanggalMulai);
-        akhir.setDate(akhir.getDate() + paket.durasi * 30);
+        akhir.setDate(akhir.getDate() + durasiPaket * 30);
         const tanggal_akhir = akhir.toLocaleDateString("en-CA");
 
         const { error } = await supabase
             .from("riwayat_membership")
-            .update({ ...riwayatMembershipData, tanggal_akhir })
-            .eq("id_riwayat", targetIdRiwayat);
-
-        if (error) return next(error);
-
-        // Jika paket ikut berubah, sinkronkan total_transaksi
-        if (riwayatMembershipData.id_paket !== undefined) {
-            transaksiData.total_transaksi = paket.harga;
-        }
-    }
-
-    // Update tabel transaksi HANYA jika ada field transaksi yang berubah
-    if (Object.keys(transaksiData).length > 0 && targetIdRiwayat) {
-        const { error } = await supabase
-            .from("transaksi")
-            .update(transaksiData)
+            .update({ tanggal_mulai: tanggalMulaiFormatted, tanggal_akhir })
             .eq("id_riwayat", targetIdRiwayat);
 
         if (error) return next(error);
