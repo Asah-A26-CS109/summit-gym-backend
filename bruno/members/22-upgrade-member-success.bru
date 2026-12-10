@@ -1,0 +1,42 @@
+meta {
+  name: 22 - Upgrade Member (Success)
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{baseUrl}}/members/upgrade
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "id_membership": {{memberId}},
+    "metode_pembayaran": "Cash",
+    "status_pembayaran": "Lunas"
+  }
+}
+
+tests {
+  test("Mengembalikan 200 saat upgrade ke Gym+Treadmill berhasil", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedMessage = "Paket membership berhasil di-upgrade";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(body.data).to.have.all.keys("riwayat", "transaksi");
+    expect(body.data.transaksi).to.have.property("kode_transaksi");
+    expect(Number(body.data.transaksi.total_transaksi)).to.be.at.least(0);
+  });
+}

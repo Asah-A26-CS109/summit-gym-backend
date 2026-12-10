@@ -1,0 +1,39 @@
+meta {
+  name: 23 - Upgrade Member (Already Gym+Treadmill)
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{baseUrl}}/members/upgrade
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "id_membership": {{memberId}},
+    "metode_pembayaran": "Cash",
+    "status_pembayaran": "Lunas"
+  }
+}
+
+tests {
+  test("Mengembalikan 400 jika member sudah menggunakan paket Gym+Treadmill", function () {
+    // Arrange
+    const expectedStatus = 400;
+    const expectedMessage = "Member sudah menggunakan paket Gym+Treadmill";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+  });
+}

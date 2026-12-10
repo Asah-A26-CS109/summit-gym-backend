@@ -32,11 +32,11 @@ tests {
     const expectedStatus = 200;
     const expectedMessage = "Data seluruh member berhasil diambil";
     const expectedLimit = 8;
-
+  
     // Act
     const actualStatus = res.getStatus();
     const body = res.getBody();
-
+  
     // Assert
     expect(actualStatus).to.equal(expectedStatus);
     expect(body.message).to.equal(expectedMessage);

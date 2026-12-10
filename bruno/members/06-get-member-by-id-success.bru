@@ -15,7 +15,7 @@ auth:bearer {
 }
 
 tests {
-  test("Mengembalikan 200 dan detail profil member beserta info langganan aktif terakhir", function () {
+  test("Mengembalikan 200 dan detail profil member beserta info paket & durasi", function () {
     // Arrange
     const expectedStatus = 200;
     const expectedMessage = "Detail member berhasil diambil";
@@ -32,6 +32,9 @@ tests {
     expect(body.data).to.have.property("nomor_kartu");
     expect(body.data).to.have.property("nama_pengunjung");
     expect(body.data).to.have.property("nama_paket");
+    expect(body.data).to.have.property("harga_paket");
+    expect(body.data).to.have.property("durasi_bulan");
+    expect(body.data).to.have.property("durasi_hari");
     expect(body.data).to.have.property("tanggal_mulai");
     expect(body.data).to.have.property("tanggal_akhir");
     expect(body.data).to.have.property("status_membership");
