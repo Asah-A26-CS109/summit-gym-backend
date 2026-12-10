@@ -38,3 +38,9 @@ export const patchMemberPayloadSchema = Joi.object({
   id_riwayat_membership: Joi.number().integer(),
   tanggal_mulai: Joi.date(),
 }).min(1);
+
+export const upgradeMemberPayloadSchema = Joi.object({
+  id_membership: Joi.number().integer().required(),
+  metode_pembayaran: Joi.string().valid("Cash", "Transfer", "QRIS").required(),
+  status_pembayaran: Joi.string().valid("Belum_Bayar", "Lunas").required(),
+})
