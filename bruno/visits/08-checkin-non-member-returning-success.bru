@@ -1,0 +1,43 @@
+meta {
+  name: 08 - Check-In Non-Member Pernah Berkunjung (Only id_pengunjung)
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/visits/non-member
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "id_pengunjung": {{nonMemberVisitorId}},
+    "id_paket": 1,
+    "nomor_loker": "L-20",
+    "metode_pembayaran": "QRIS",
+    "status_pembayaran": "Lunas"
+  }
+}
+
+tests {
+  test("Mengembalikan 201 hanya dengan mengirim id_pengunjung tanpa data profil ulang", function () {
+    // Arrange
+    const expectedStatus = 201;
+    const expectedMessage = "Check-in non-member berhasil dicatat";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(body.data.kunjungan.id_pengunjung).to.equal(Number(bru.getVar("nonMemberVisitorId")));
+    expect(body.data.transaksi).to.have.property("kode_transaksi");
+  });
+}

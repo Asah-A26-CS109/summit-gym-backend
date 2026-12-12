@@ -1,0 +1,37 @@
+meta {
+  name: 06 - Generate Draft Message (Member Not Found)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/ai/draft-message
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "id_membership": 999999
+  }
+}
+
+tests {
+  test("Mengembalikan 404 jika member tidak ditemukan", function () {
+    // Arrange
+    const expectedStatus = 404;
+    const expectedMessage = "Member tidak ditemukan";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+  });
+}

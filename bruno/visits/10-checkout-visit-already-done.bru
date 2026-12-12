@@ -1,0 +1,31 @@
+meta {
+  name: 10 - Check-Out Visit (Already Checked Out)
+  type: http
+  seq: 10
+}
+
+patch {
+  url: {{baseUrl}}/visits/{{visitId}}/check-out
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 400 jika pengunjung sudah pernah check-out", function () {
+    // Arrange
+    const expectedStatus = 400;
+    const expectedMessage = "Pengunjung sudah melakukan check-out";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+  });
+}

@@ -1,0 +1,47 @@
+meta {
+  name: 03 - Get Member Predictions (Success)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/ai/predictions
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("Mengembalikan 200 dan daftar hasil prediksi risiko member", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const allowedLabels = ["Rendah", "Sedang", "Tinggi"];
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.data).to.have.all.keys(
+      "model_version",
+      "tanggal_acuan",
+      "total_diprediksi",
+      "hasil"
+    );
+    expect(body.data.hasil).to.be.an("array");
+    if (body.data.hasil.length > 0) {
+      const first = body.data.hasil[0];
+      expect(first).to.have.property("id_membership");
+      expect(first.skor).to.be.a("number").and.within(0, 1);
+      expect(allowedLabels).to.include(first.label);
+    }
+  });
+}

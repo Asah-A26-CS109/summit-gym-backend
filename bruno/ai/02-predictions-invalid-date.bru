@@ -1,0 +1,36 @@
+meta {
+  name: 02 - Get Member Predictions (Invalid Date)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/ai/predictions
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "tanggal_acuan": "12-12-2026"
+  }
+}
+
+tests {
+  test("Mengembalikan 400 jika format tanggal_acuan bukan YYYY-MM-DD", function () {
+    // Arrange
+    const expectedStatus = 400;
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.be.a("string");
+  });
+}

@@ -136,72 +136,64 @@ export const addNewIncome = async (req, res, next) => {
             id_kategori,
             id_kunjungan,
             metode_pembayaran,
-            total_transaksi: inputTotal,
             status_pembayaran,
             tanggal_transaksi,
             deskripsi,
             item_penjualan,
         } = req.validated;
 
-        let totalTransaksi = inputTotal;
         const detailRows = [];
         const stockUpdates = [];
 
-        if (item_penjualan && item_penjualan.length > 0) {
-            const productIds = [...new Set(item_penjualan.map((i) => i.id_produk))];
+        const productIds = [...new Set(item_penjualan.map((i) => i.id_produk))];
 
-            const { data: products, error: errProducts } = await supabase
-                .from("produk")
-                .select("id_produk, nama_produk, harga_produk, stok")
-                .in("id_produk", productIds);
+        const { data: products, error: errProducts } = await supabase
+            .from("produk")
+            .select("id_produk, nama_produk, harga_produk, stok")
+            .in("id_produk", productIds);
 
-            if (errProducts) return next(errProducts);
+        if (errProducts) return next(errProducts);
 
-            const productMap = new Map(products.map((p) => [p.id_produk, p]));
+        const productMap = new Map(products.map((p) => [p.id_produk, p]));
 
-            // Hitung total jumlah per produk untuk validasi stok (jika ada id_produk duplikat di payload)
-            const requestedQtyMap = new Map();
-            for (const item of item_penjualan) {
-                const product = productMap.get(item.id_produk);
-                if (!product) {
-                    return next(new NotFoundError(`Produk dengan ID ${item.id_produk} tidak ditemukan`));
-                }
-
-                const prevQty = requestedQtyMap.get(item.id_produk) ?? 0;
-                const newQty = prevQty + item.jumlah_item;
-                if (newQty > product.stok) {
-                    return next(
-                        new InvariantError(
-                            `Stok produk "${product.nama_produk}" tidak mencukupi (tersedia: ${product.stok})`
-                        )
-                    );
-                }
-                requestedQtyMap.set(item.id_produk, newQty);
-
-                const hargaSatuan = Number(product.harga_produk);
-                const subtotal = hargaSatuan * item.jumlah_item;
-
-                detailRows.push({
-                    id_produk: item.id_produk,
-                    jumlah_item: item.jumlah_item,
-                    harga_satuan: hargaSatuan,
-                    subtotal,
-                });
+        // Hitung total jumlah per produk untuk validasi stok (jika ada id_produk duplikat di payload)
+        const requestedQtyMap = new Map();
+        for (const item of item_penjualan) {
+            const product = productMap.get(item.id_produk);
+            if (!product) {
+                return next(new NotFoundError(`Produk dengan ID ${item.id_produk} tidak ditemukan`));
             }
 
-            totalTransaksi = detailRows.reduce((sum, row) => sum + row.subtotal, 0);
-
-            for (const [id_produk, qty] of requestedQtyMap.entries()) {
-                const product = productMap.get(id_produk);
-                stockUpdates.push({
-                    id_produk,
-                    stok: product.stok - qty,
-                });
+            const prevQty = requestedQtyMap.get(item.id_produk) ?? 0;
+            const newQty = prevQty + item.jumlah_item;
+            if (newQty > product.stok) {
+                return next(
+                    new InvariantError(
+                        `Stok produk "${product.nama_produk}" tidak mencukupi (tersedia: ${product.stok})`
+                    )
+                );
             }
-        } else if (totalTransaksi === undefined) {
-            return next(
-                new InvariantError("total_transaksi wajib diisi jika item_penjualan tidak disertakan")
-            );
+            requestedQtyMap.set(item.id_produk, newQty);
+
+            const hargaSatuan = Number(product.harga_produk);
+            const subtotal = hargaSatuan * item.jumlah_item;
+
+            detailRows.push({
+                id_produk: item.id_produk,
+                jumlah_item: item.jumlah_item,
+                harga_satuan: hargaSatuan,
+                subtotal,
+            });
+        }
+
+        const totalTransaksi = detailRows.reduce((sum, row) => sum + row.subtotal, 0);
+
+        for (const [id_produk, qty] of requestedQtyMap.entries()) {
+            const product = productMap.get(id_produk);
+            stockUpdates.push({
+                id_produk,
+                stok: product.stok - qty,
+            });
         }
 
         const kode_transaksi = await getNextTransactionCode();
@@ -210,7 +202,7 @@ export const addNewIncome = async (req, res, next) => {
             .from("transaksi")
             .insert({
                 id_kategori,
-                id_kunjungan: id_kunjungan ?? null,
+                id_kunjungan,
                 kode_transaksi,
                 total_transaksi: totalTransaksi,
                 metode_pembayaran,
@@ -223,35 +215,31 @@ export const addNewIncome = async (req, res, next) => {
 
         if (errTransaction) return next(errTransaction);
 
-        let insertedDetails = [];
-        if (detailRows.length > 0) {
-            const payloadDetails = detailRows.map((row) => ({
-                ...row,
-                id_transaksi: transaction.id_transaksi,
-            }));
+        const payloadDetails = detailRows.map((row) => ({
+            ...row,
+            id_transaksi: transaction.id_transaksi,
+        }));
 
-            const { data: details, error: errDetails } = await supabase
-                .from("detail_transaksi")
-                .insert(payloadDetails)
-                .select();
+        const { data: details, error: errDetails } = await supabase
+            .from("detail_transaksi")
+            .insert(payloadDetails)
+            .select();
 
-            if (errDetails) return next(errDetails);
-            insertedDetails = details;
+        if (errDetails) return next(errDetails);
 
-            // Kurangi stok masing-masing produk yang terjual
-            for (const update of stockUpdates) {
-                const { error: errStock } = await supabase
-                    .from("produk")
-                    .update({ stok: update.stok })
-                    .eq("id_produk", update.id_produk);
+        // Kurangi stok masing-masing produk yang terjual
+        for (const update of stockUpdates) {
+            const { error: errStock } = await supabase
+                .from("produk")
+                .update({ stok: update.stok })
+                .eq("id_produk", update.id_produk);
 
-                if (errStock) return next(errStock);
-            }
+            if (errStock) return next(errStock);
         }
 
         return response(res, 201, "Pemasukan baru berhasil ditambahkan", {
             ...transaction,
-            detail_transaksi: insertedDetails,
+            detail_transaksi: details,
         });
     } catch (err) {
         return next(err);

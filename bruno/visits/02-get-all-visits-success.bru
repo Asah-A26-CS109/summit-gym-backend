@@ -1,0 +1,45 @@
+meta {
+  name: 02 - Get All Visits & Summary (Success)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/visits?page=1
+  body: none
+  auth: bearer
+}
+
+params:query {
+  page: 1
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 200 beserta 4 summary card, visits (maks 8), dan pagination", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedMessage = "Data kehadiran berhasil diambil";
+    const expectedLimit = 8;
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(body.data.summary).to.have.all.keys(
+      "kunjungan_hari_ini",
+      "member",
+      "non_member",
+      "sedang_berkunjung"
+    );
+    expect(body.data.visits).to.be.an("array");
+    expect(body.data.visits.length).to.be.at.most(expectedLimit);
+    expect(body.data.pagination).to.have.all.keys("page", "limit", "total_data", "total_pages");
+  });
+}

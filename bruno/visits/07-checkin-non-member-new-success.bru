@@ -1,0 +1,57 @@
+meta {
+  name: 07 - Check-In Non-Member Baru (Success)
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/visits/non-member
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "nama_pengunjung": "Arif Budiman Test",
+    "no_telp": "081290001122",
+    "jenis_kelamin": "Laki-Laki",
+    "alamat_pengunjung": "Jl. Kaliurang No. 12, Sleman",
+    "id_paket": 1,
+    "nomor_loker": "L-19",
+    "metode_pembayaran": "Cash",
+    "status_pembayaran": "Lunas"
+  }
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (res.getStatus() === 201 && body?.data?.kunjungan) {
+    bru.setVar("nonMemberVisitorId", String(body.data.kunjungan.id_pengunjung));
+    bru.setEnvVar("nonMemberVisitorId", String(body.data.kunjungan.id_pengunjung));
+    bru.setVar("visitId", String(body.data.kunjungan.id_kunjungan));
+    bru.setEnvVar("visitId", String(body.data.kunjungan.id_kunjungan));
+  }
+}
+
+tests {
+  test("Mengembalikan 201 beserta kunjungan dan transaksi otomatis", function () {
+    // Arrange
+    const expectedStatus = 201;
+    const expectedMessage = "Check-in non-member berhasil dicatat";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(body.data).to.have.all.keys("kunjungan", "transaksi");
+    expect(body.data.kunjungan.status_pengunjung).to.equal("Non-Membership");
+    expect(body.data.transaksi).to.have.property("kode_transaksi");
+  });
+}

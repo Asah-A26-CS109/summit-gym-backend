@@ -1,0 +1,38 @@
+meta {
+  name: 03 - Get Visits (Filter Sedang Berkunjung)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/visits?filter=sedang_berkunjung
+  body: none
+  auth: bearer
+}
+
+params:query {
+  filter: sedang_berkunjung
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 200 dan hanya kunjungan yang masih Aktif (belum check-out)", function () {
+    // Arrange
+    const expectedStatus = 200;
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.data.visits).to.be.an("array");
+    body.data.visits.forEach((visit) => {
+      expect(visit.status_kunjungan).to.equal("Aktif");
+      expect(visit.waktu_check_out).to.be.null;
+    });
+  });
+}

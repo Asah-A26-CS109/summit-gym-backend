@@ -20,12 +20,11 @@ export const postExpensePayloadSchema = Joi.object({
     deskripsi: Joi.string().allow("", null).optional(),
 });
 
-// Pemasukan
+// Pemasukan (khusus penjualan produk)
 export const postIncomePayloadSchema = Joi.object({
-    id_kategori: Joi.number().integer().required(),
-    id_kunjungan: Joi.number().integer().allow(null).optional(),
+    id_kategori: Joi.number().integer().valid(3).required(),
+    id_kunjungan: Joi.number().integer().required(),
     metode_pembayaran: Joi.string().valid("Cash", "Transfer", "QRIS").required(),
-    total_transaksi: Joi.number().positive().optional(),
     status_pembayaran: Joi.string().valid("Belum_Bayar", "Lunas").required(),
     tanggal_transaksi: Joi.date().required(),
     deskripsi: Joi.string().allow("", null).optional(),
@@ -37,5 +36,5 @@ export const postIncomePayloadSchema = Joi.object({
             })
         )
         .min(1)
-        .optional(),
+        .required(),
 });

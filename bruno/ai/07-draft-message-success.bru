@@ -1,0 +1,40 @@
+meta {
+  name: 07 - Generate Draft Message (Success)
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/ai/draft-message
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "id_membership": {{memberId}}
+  }
+}
+
+tests {
+  test("Mengembalikan 200 beserta draf pesan (dari gemini atau template)", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const allowedSources = ["gemini", "template"];
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.data).to.be.an("object");
+    expect(body.data.draf).to.be.a("string").and.not.empty;
+    expect(allowedSources).to.include(body.data.sumber);
+    expect(body.data.sisa_hari).to.be.a("number");
+  });
+}

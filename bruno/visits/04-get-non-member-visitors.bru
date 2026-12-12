@@ -1,0 +1,32 @@
+meta {
+  name: 04 - Get Non-Member Visitors (Success)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/visits/non-members
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 200 dan daftar pengunjung non-member dalam bentuk array", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedMessage = "Daftar pengunjung non-member berhasil diambil";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(body.data).to.be.an("array");
+  });
+}

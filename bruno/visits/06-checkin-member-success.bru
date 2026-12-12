@@ -1,0 +1,41 @@
+meta {
+  name: 06 - Check-In Member (Success)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/visits/member
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "id_membership": {{memberId}},
+    "nomor_loker": "L-10"
+  }
+}
+
+tests {
+  test("Mengembalikan 201 saat check-in member berhasil", function () {
+    // Arrange
+    const expectedStatus = 201;
+    const expectedMessage = "Check-in member berhasil dicatat";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(body.data).to.have.property("id_kunjungan");
+    expect(body.data.status_pengunjung).to.equal("Membership");
+    expect(body.data.waktu_check_out).to.be.null;
+  });
+}

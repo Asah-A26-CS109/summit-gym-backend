@@ -179,8 +179,8 @@ router.get("/transactions", verifyToken, validate(getTransactionsQuerySchema, "q
  * @swagger
  * /transactions/income:
  *   post:
- *     summary: Catat transaksi pemasukan baru
- *     description: Mencatat transaksi pemasukan baru (penjualan produk F&B atau pemasukan lainnya). Jika `item_penjualan` disertakan, `total_transaksi` dihitung otomatis dari harga produk di database, dicatat ke `detail_transaksi`, dan stok produk otomatis dikurangi.
+ *     summary: Catat transaksi pemasukan penjualan produk
+ *     description: Mencatat transaksi pemasukan khusus penjualan produk F&B (`id_kategori` harus `3` dan `id_kunjungan` wajib). `total_transaksi` dihitung otomatis dari harga produk di database, dicatat ke `detail_transaksi`, dan stok produk otomatis dikurangi.
  *     tags: [Transactions]
  *     security:
  *       - bearerAuth: []
@@ -192,25 +192,25 @@ router.get("/transactions", verifyToken, validate(getTransactionsQuerySchema, "q
  *             type: object
  *             required:
  *               - id_kategori
+ *               - id_kunjungan
  *               - metode_pembayaran
  *               - status_pembayaran
  *               - tanggal_transaksi
+ *               - item_penjualan
  *             properties:
  *               id_kategori:
  *                 type: integer
- *                 example: 2
+ *                 enum: [3]
+ *                 description: Wajib bernilai 3 (Penjualan Produk)
+ *                 example: 3
  *               id_kunjungan:
  *                 type: integer
- *                 nullable: true
- *                 example: null
+ *                 description: Wajib; ID kunjungan pembeli
+ *                 example: 1
  *               metode_pembayaran:
  *                 type: string
  *                 enum: [Cash, Transfer, QRIS]
  *                 example: Cash
- *               total_transaksi:
- *                 type: number
- *                 description: Wajib jika item_penjualan tidak disertakan; otomatis dihitung jika item_penjualan ada
- *                 example: 25000
  *               status_pembayaran:
  *                 type: string
  *                 enum: [Belum_Bayar, Lunas]
@@ -224,6 +224,7 @@ router.get("/transactions", verifyToken, validate(getTransactionsQuerySchema, "q
  *                 example: Pembelian minuman pengunjung
  *               item_penjualan:
  *                 type: array
+ *                 minItems: 1
  *                 items:
  *                   type: object
  *                   required: [id_produk, jumlah_item]

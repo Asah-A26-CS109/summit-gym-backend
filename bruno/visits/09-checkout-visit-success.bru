@@ -1,0 +1,32 @@
+meta {
+  name: 09 - Check-Out Visit (Success)
+  type: http
+  seq: 9
+}
+
+patch {
+  url: {{baseUrl}}/visits/{{visitId}}/check-out
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 200 dan mengisi waktu_check_out", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedMessage = "Check-out berhasil dicatat";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(body.data.waktu_check_out).to.be.a("string").and.not.empty;
+  });
+}

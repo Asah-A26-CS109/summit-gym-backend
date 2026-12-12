@@ -24,7 +24,7 @@ body:json {
 }
 
 tests {
-  test("Mengembalikan 400 jika total_transaksi dan item_penjualan keduanya kosong", function () {
+  test("Mengembalikan 400 jika id_kategori bukan 3, id_kunjungan kosong, atau item_penjualan kosong", function () {
     // Arrange
     const expectedStatus = 400;
 

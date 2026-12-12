@@ -1,0 +1,33 @@
+meta {
+  name: 04 - Generate Draft Message (Unauthorized)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/ai/draft-message
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "id_membership": 1
+  }
+}
+
+tests {
+  test("Mengembalikan 401 jika diakses tanpa token", function () {
+    // Arrange
+    const expectedStatus = 401;
+    const expectedMessage = "Token tidak ditemukan";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+  });
+}
