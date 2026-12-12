@@ -10,7 +10,7 @@ export const getAllMembers = async (req, res, next) => {
     const { nama, status, paket, page, risiko_ai } = req.validated;
 
     let query = supabase.from("membership")
-        .select("pengunjung!inner (id_pengunjung, nama_pengunjung, no_telp, jenis_kelamin, alamat_pengunjung), id_membership, nomor_kartu, riwayat_membership (id_riwayat, paket (id_paket, nama_paket, durasi, harga), tanggal_mulai, tanggal_akhir)")
+        .select("pengunjung!inner (id_pengunjung, nama_pengunjung, no_telp, jenis_kelamin, alamat_pengunjung), id_membership, nomor_kartu, risiko_ai, risiko_updated_at, riwayat_membership (id_riwayat, paket (id_paket, nama_paket, durasi, harga), tanggal_mulai, tanggal_akhir)")
         .order("id_membership", { ascending: false })
         .order("tanggal_mulai", {
             referencedTable: "riwayat_membership", ascending: false,
@@ -44,7 +44,8 @@ export const getAllMembers = async (req, res, next) => {
             no_telp: item.pengunjung?.no_telp,
             alamat_pengunjung: item.pengunjung?.alamat_pengunjung ?? null,
             status_membership: getMembershipStatus(riwayat),
-            risiko_ai: "Rendah"
+            risiko_ai: item.risiko_ai ?? null,
+            risiko_updated_at: item.risiko_updated_at ?? null
         }
     });
 
@@ -54,6 +55,10 @@ export const getAllMembers = async (req, res, next) => {
 
     if (paket) {
         result = result.filter((item) => item.nama_paket?.toLowerCase() === paket.toLowerCase());
+    }
+
+    if (risiko_ai) {
+        result = result.filter((item) => item.risiko_ai?.toLowerCase() === risiko_ai.toLowerCase());
     }
 
     // Pagination
@@ -79,7 +84,7 @@ export const getMemberById = async (req, res, next) => {
     const { id } = req.params;
     const { data, error } = await supabase
         .from("membership")
-        .select("id_membership, nomor_kartu, pengunjung (nama_pengunjung, jenis_kelamin, no_telp, alamat_pengunjung), riwayat_membership (tanggal_mulai, tanggal_akhir, paket (nama_paket, durasi, harga))")
+        .select("id_membership, nomor_kartu, risiko_ai, risiko_updated_at, pengunjung (nama_pengunjung, jenis_kelamin, no_telp, alamat_pengunjung), riwayat_membership (tanggal_mulai, tanggal_akhir, paket (nama_paket, durasi, harga))")
         .eq("id_membership", id)
         .order("tanggal_mulai", {
             referencedTable: "riwayat_membership",
@@ -112,7 +117,8 @@ export const getMemberById = async (req, res, next) => {
         tanggal_mulai: latestRiwayat?.tanggal_mulai ?? null,
         tanggal_akhir: latestRiwayat?.tanggal_akhir ?? null,
         status_membership: getMembershipStatus(latestRiwayat),
-        risiko_ai: "Rendah",
+        risiko_ai: data.risiko_ai ?? null,
+        risiko_updated_at: data.risiko_updated_at ?? null,
     };
 
     return response(res, 200, "Detail member berhasil diambil", result);
