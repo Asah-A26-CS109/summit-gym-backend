@@ -21,6 +21,11 @@ const options = {
                     scheme: "bearer",
                     bearerFormat: "JWT",
                 },
+                cronSecretAuth: {
+                    type: "apiKey",
+                    in: "header",
+                    name: "X-Cron-Secret",
+                },
             },
         },
     },

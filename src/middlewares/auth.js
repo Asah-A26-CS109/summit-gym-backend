@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { supabase } from "../config/db.js";
 import AuthenticationError from "../exceptions/authentication-error.js";
 
@@ -22,5 +23,26 @@ const verifyToken = async (req, res, next) => {
 
     return next();
 }
+
+export const verifyTokenOrCron = async (req, res, next) => {
+    const cronHeader = req.headers["x-cron-secret"];
+
+    if (cronHeader !== undefined) {
+        const expected = process.env.CRON_SECRET;
+        if (!expected) {
+            return next(new AuthenticationError("CRON_SECRET belum dikonfigurasi di server"));
+        }
+
+        const a = Buffer.from(String(cronHeader));
+        const b = Buffer.from(String(expected));
+        if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+            return next(new AuthenticationError("Cron secret tidak valid"));
+        }
+
+        return next();
+    }
+
+    return verifyToken(req, res, next);
+};
 
 export default verifyToken;

@@ -38,6 +38,14 @@ app.use(
 app.use(cors());
 app.use(express.json());
 
+app.get("/health", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Server backend berjalan",
+    data: { status: "ok" },
+  });
+});
+
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use("/api/v1", routes);
 

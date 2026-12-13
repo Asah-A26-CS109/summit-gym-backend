@@ -3,7 +3,7 @@ import {
     generateDraftMessage,
     getAllMemberPredictions,
 } from "../controllers/ai-controllers.js";
-import verifyToken from "../../../middlewares/auth.js";
+import verifyToken, { verifyTokenOrCron } from "../../../middlewares/auth.js";
 import validate from "../../../middlewares/validate.js";
 import {
     generateDraftPayloadSchema,
@@ -21,6 +21,7 @@ const router = Router();
  *     tags: [AI]
  *     security:
  *       - bearerAuth: []
+ *       - cronSecretAuth: []
  *     requestBody:
  *       required: false
  *       content:
@@ -97,7 +98,7 @@ const router = Router();
  */
 router.post(
     "/ai/predictions",
-    verifyToken,
+    verifyTokenOrCron,
     validate(predictMembersPayloadSchema),
     getAllMemberPredictions
 );
