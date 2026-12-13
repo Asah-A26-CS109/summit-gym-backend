@@ -1,0 +1,65 @@
+name: Nightly AI Member Predictions
+
+on:
+  schedule:
+    # 18:00 UTC = 01:00 WIB (setiap hari)
+    - cron: "0 18 * * *"
+  # Memungkinkan dijalankan manual lewat tab Actions -> Run workflow
+  workflow_dispatch:
+
+jobs:
+  run-predictions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Wake up AI Service (FastAPI)
+        env:
+          AI_SERVICE_URL: ${{ secrets.AI_SERVICE_URL }}
+        run: |
+          if [ -z "$AI_SERVICE_URL" ]; then
+            echo "AI_SERVICE_URL belum diatur di GitHub Secrets, lewati wake-up AI."
+            exit 0
+          fi
+
+          BASE_AI_URL="${AI_SERVICE_URL%/}"
+          echo "Membangunkan layanan AI di ${BASE_AI_URL}/health ..."
+          curl --fail --silent --show-error \
+            --retry 5 --retry-delay 10 --retry-all-errors \
+            --max-time 60 \
+            "${BASE_AI_URL}/health" | jq .
+
+      - name: Wake up Backend Express
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+        run: |
+          BASE_BACKEND_URL="${BACKEND_URL%/}"
+          echo "Membangunkan backend Express di ${BASE_BACKEND_URL}/health ..."
+          curl --fail --silent --show-error \
+            --retry 5 --retry-delay 10 --retry-all-errors \
+            --max-time 60 \
+            "${BASE_BACKEND_URL}/health" | jq .
+
+      - name: Jalankan Prediksi Risiko Member (AI)
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          BASE_BACKEND_URL="${BACKEND_URL%/}"
+          echo "Menjalankan POST ${BASE_BACKEND_URL}/api/v1/ai/predictions ..."
+
+          RESPONSE=$(curl --fail --silent --show-error \
+            --retry 3 --retry-delay 15 --retry-all-errors \
+            --max-time 180 \
+            -X POST "${BASE_BACKEND_URL}/api/v1/ai/predictions" \
+            -H "Content-Type: application/json" \
+            -H "X-Cron-Secret: ${CRON_SECRET}" \
+            -d '{}')
+
+          echo "$RESPONSE" | jq '{
+            success,
+            message,
+            model_version: .data.model_version,
+            tanggal_acuan: .data.tanggal_acuan,
+            total_diprediksi: .data.total_diprediksi
+          }'
