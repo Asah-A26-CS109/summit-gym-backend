@@ -1,0 +1,38 @@
+meta {
+  name: 12 - Get Transactions (Filter Status Lunas)
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/transactions?status_pembayaran=Lunas
+  body: none
+  auth: bearer
+}
+
+params:query {
+  status_pembayaran: Lunas
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 200 dan hanya transaksi berstatus Lunas", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedPaymentStatus = "Lunas";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.data.transactions).to.be.an("array");
+    body.data.transactions.forEach((trx) => {
+      expect(trx.status_pembayaran).to.equal(expectedPaymentStatus);
+    });
+  });
+}

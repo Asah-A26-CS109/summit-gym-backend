@@ -1,0 +1,28 @@
+meta {
+  name: 17 - Update Payment Status (Already Lunas)
+  type: http
+  seq: 17
+}
+
+patch {
+  url: {{baseUrl}}/transactions/{{created_unpaid_transaction_id}}/payment-status
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 400 saat transaksi sudah berstatus Lunas", function () {
+    // Arrange
+    const expectedStatus = 400;
+
+    // Act
+    const actualStatus = res.getStatus();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+  });
+}

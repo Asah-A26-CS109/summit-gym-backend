@@ -1,0 +1,32 @@
+meta {
+  name: 16 - Update Payment Status (Success)
+  type: http
+  seq: 16
+}
+
+patch {
+  url: {{baseUrl}}/transactions/{{created_unpaid_transaction_id}}/payment-status
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 200 saat transaksi berhasil dilunasi", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedMessage = "Transaksi berhasil dilunasi";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(body.data.status_pembayaran).to.equal("Lunas");
+  });
+}

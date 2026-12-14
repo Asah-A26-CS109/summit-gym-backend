@@ -5,10 +5,19 @@ export const getTransactionsQuerySchema = Joi.object({
     jenis: Joi.string()
         .valid("Semua", "Pemasukan", "Pengeluaran", "Belum_Bayar", "Belum Lunas")
         .insensitive(),
+    status_pembayaran: Joi.string()
+        .valid("Lunas", "Belum_Bayar", "Belum Bayar", "Belum Lunas")
+        .insensitive(),
     tanggal_mulai: Joi.date(),
     tanggal_akhir: Joi.date(),
     search: Joi.string().allow(""),
 }).concat(paginationQuerySchema);
+
+export const getTransactionCategoriesQuerySchema = Joi.object({
+    jenis: Joi.string()
+        .valid("Pemasukan", "Pengeluaran")
+        .insensitive(),
+});
 
 // Pengeluaran
 export const postExpensePayloadSchema = Joi.object({

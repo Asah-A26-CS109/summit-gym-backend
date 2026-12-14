@@ -1,0 +1,37 @@
+meta {
+  name: 10 - Get Transaction Categories (Success)
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/transactions/categories
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 200 dan daftar seluruh kategori transaksi", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedMessage = "Daftar kategori transaksi berhasil diambil";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(body.data).to.be.an("array");
+    if (body.data.length > 0) {
+      expect(body.data[0]).to.have.property("id_kategori");
+      expect(body.data[0]).to.have.property("nama_kategori");
+      expect(body.data[0]).to.have.property("jenis_transaksi");
+    }
+  });
+}

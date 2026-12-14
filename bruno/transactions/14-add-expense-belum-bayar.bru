@@ -1,0 +1,49 @@
+meta {
+  name: 14 - Add Expense Belum Bayar (Setup Patch Test)
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/transactions/expense
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "id_kategori": 4,
+    "metode_pembayaran": "Transfer",
+    "total_transaksi": 75000,
+    "status_pembayaran": "Belum_Bayar",
+    "tanggal_transaksi": "2026-12-08T11:00:00.000Z",
+    "deskripsi": "Tagihan operasional belum lunas (test)"
+  }
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (body && body.data && body.data.id_transaksi) {
+    bru.setEnvVar("created_unpaid_transaction_id", body.data.id_transaksi);
+  }
+}
+
+tests {
+  test("Mengembalikan 201 saat pengeluaran Belum_Bayar berhasil dicatat", function () {
+    // Arrange
+    const expectedStatus = 201;
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.data).to.have.property("id_transaksi");
+    expect(body.data.status_pembayaran).to.equal("Belum_Bayar");
+  });
+}

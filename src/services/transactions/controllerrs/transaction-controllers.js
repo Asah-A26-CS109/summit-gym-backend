@@ -18,7 +18,7 @@ const getNextTransactionCode = async () => {
 };
 
 export const getAllTransactions = async (req, res, next) => {
-    const { jenis, tanggal_mulai, tanggal_akhir, search, page } = req.validated;
+    const { jenis, status_pembayaran, tanggal_mulai, tanggal_akhir, search, page } = req.validated;
 
     const { data, error } = await supabase
         .from("transaksi")
@@ -39,7 +39,9 @@ export const getAllTransactions = async (req, res, next) => {
         nama_kategori: item.kategori_transaksi?.nama_kategori ?? null,
         jenis_transaksi: item.kategori_transaksi?.jenis_transaksi ?? null,
         metode_pembayaran: item.metode_pembayaran,
-        status_pembayaran: item.status_pembayaran,
+        status_pembayaran: item.status_pembayaran
+            ? item.status_pembayaran.replace(/_/g, " ")
+            : null,
         total_transaksi: Number(item.total_transaksi ?? 0),
         detail_transaksi: (item.detail_transaksi ?? []).map((d) => ({
             id_detail_transaksi: d.id_detail_transaksi,
@@ -66,7 +68,7 @@ export const getAllTransactions = async (req, res, next) => {
             summary.total_pengeluaran += trx.total_transaksi;
         }
 
-        if (trx.status_pembayaran === "Belum_Bayar") {
+        if (trx.status_pembayaran === "Belum Bayar") {
             summary.belum_lunas += 1;
         }
     }
@@ -80,8 +82,22 @@ export const getAllTransactions = async (req, res, next) => {
             filtered = filtered.filter((t) => t.jenis_transaksi === "Pemasukan");
         } else if (normalized === "pengeluaran") {
             filtered = filtered.filter((t) => t.jenis_transaksi === "Pengeluaran");
-        } else if (normalized === "belum_bayar" || normalized === "belum lunas") {
-            filtered = filtered.filter((t) => t.status_pembayaran === "Belum_Bayar");
+        } else if (normalized === "belum_bayar" || normalized === "belum bayar" || normalized === "belum lunas") {
+            filtered = filtered.filter((t) => t.status_pembayaran === "Belum Bayar");
+        }
+    }
+
+    // Filter status pembayaran: Lunas | Belum_Bayar (Belum Bayar / Belum Lunas)
+    if (status_pembayaran) {
+        const normalizedStatus = status_pembayaran.toLowerCase().trim();
+        if (normalizedStatus === "lunas") {
+            filtered = filtered.filter((t) => t.status_pembayaran === "Lunas");
+        } else if (
+            normalizedStatus === "belum_bayar" ||
+            normalizedStatus === "belum bayar" ||
+            normalizedStatus === "belum lunas"
+        ) {
+            filtered = filtered.filter((t) => t.status_pembayaran === "Belum Bayar");
         }
     }
 
@@ -262,6 +278,65 @@ export const addNewExpense = async (req, res, next) => {
         if (errTransaction) return next(errTransaction);
 
         return response(res, 201, "Pengeluaran baru berhasil ditambahkan", transaction);
+    } catch (err) {
+        return next(err);
+    }
+};
+
+export const getTransactionCategories = async (req, res, next) => {
+    try {
+        const { jenis } = req.validated;
+
+        let query = supabase
+            .from("kategori_transaksi")
+            .select("id_kategori, nama_kategori, jenis_transaksi")
+            .order("id_kategori", { ascending: true });
+
+        if (jenis) {
+            const normalizedJenis =
+                jenis.toLowerCase().trim() === "pemasukan" ? "Pemasukan" : "Pengeluaran";
+            query = query.eq("jenis_transaksi", normalizedJenis);
+        }
+
+        const { data, error } = await query;
+
+        if (error) return next(error);
+
+        return response(res, 200, "Daftar kategori transaksi berhasil diambil", data);
+    } catch (err) {
+        return next(err);
+    }
+};
+
+export const updateTransactionPaymentStatus = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+
+        const { data: existingTransaction, error: errFind } = await supabase
+            .from("transaksi")
+            .select("id_transaksi, status_pembayaran")
+            .eq("id_transaksi", id)
+            .maybeSingle();
+
+        if (errFind) return next(errFind);
+        if (!existingTransaction) {
+            return next(new NotFoundError("Transaksi tidak ditemukan"));
+        }
+
+        if (existingTransaction.status_pembayaran === "Lunas") {
+            return next(new InvariantError("Transaksi sudah berstatus Lunas"));
+        }
+
+        const { data: updatedTransaction, error: errUpdate } = await supabase
+            .from("transaksi")
+            .update({ status_pembayaran: "Lunas" })
+            .eq("id_transaksi", id)
+            .select()
+            .single();
+
+        if (errUpdate) return next(errUpdate);
+
+        return response(res, 200, "Transaksi berhasil dilunasi", updatedTransaction);
     } catch (err) {
         return next(err);
     }

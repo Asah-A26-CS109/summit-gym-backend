@@ -4,7 +4,6 @@ import response from "../../../utils/response.js";
 
 export const login = async (req, res, next) => {
     const { email, password } = req.validated;
-    console.log(email, password);
     const authClient = createAuthClient();
     const { data, error } = await authClient.auth.signInWithPassword({
         email,

@@ -5,8 +5,11 @@ import {
     addNewExpense,
     addNewIncome,
     getAllTransactions,
+    getTransactionCategories,
+    updateTransactionPaymentStatus,
 } from "../controllerrs/transaction-controllers.js";
 import {
+    getTransactionCategoriesQuerySchema,
     getTransactionsQuerySchema,
     postExpensePayloadSchema,
     postIncomePayloadSchema,
@@ -39,6 +42,13 @@ const router = Router();
  *           enum: [Semua, Pemasukan, Pengeluaran, Belum_Bayar, Belum Lunas]
  *         description: Filter tab transaksi (kosongkan atau isi "Semua" untuk seluruh transaksi)
  *         example: Pemasukan
+ *       - in: query
+ *         name: status_pembayaran
+ *         schema:
+ *           type: string
+ *           enum: [Lunas, Belum_Bayar, Belum Bayar, Belum Lunas]
+ *         description: Filter berdasarkan status pembayaran transaksi
+ *         example: Lunas
  *       - in: query
  *         name: tanggal_mulai
  *         schema:
@@ -125,7 +135,7 @@ const router = Router();
  *                             example: Cash
  *                           status_pembayaran:
  *                             type: string
- *                             enum: [Lunas, Belum_Bayar]
+ *                             enum: [Lunas, Belum Bayar]
  *                             example: Lunas
  *                           total_transaksi:
  *                             type: number
@@ -300,5 +310,96 @@ router.post("/transactions/income", verifyToken, validate(postIncomePayloadSchem
  *         description: Token tidak ditemukan atau tidak valid
  */
 router.post("/transactions/expense", verifyToken, validate(postExpensePayloadSchema), addNewExpense);
+
+/**
+ * @swagger
+ * /transactions/categories:
+ *   get:
+ *     summary: Ambil daftar kategori transaksi
+ *     description: Mengembalikan daftar kategori transaksi dari tabel `kategori_transaksi`. Dapat difilter berdasarkan `jenis` (`Pemasukan` atau `Pengeluaran`), misalnya untuk dropdown kategori pada form tambah pengeluaran.
+ *     tags: [Transactions]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: jenis
+ *         schema:
+ *           type: string
+ *           enum: [Pemasukan, Pengeluaran]
+ *         description: Filter kategori berdasarkan jenis transaksi
+ *         example: Pengeluaran
+ *     responses:
+ *       200:
+ *         description: Daftar kategori transaksi berhasil diambil
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: Daftar kategori transaksi berhasil diambil
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id_kategori:
+ *                         type: integer
+ *                         example: 4
+ *                       nama_kategori:
+ *                         type: string
+ *                         example: Listrik & Air
+ *                       jenis_transaksi:
+ *                         type: string
+ *                         enum: [Pemasukan, Pengeluaran]
+ *                         example: Pengeluaran
+ *       400:
+ *         description: Query parameter tidak valid
+ *       401:
+ *         description: Token tidak ditemukan atau tidak valid
+ */
+router.get(
+    "/transactions/categories",
+    verifyToken,
+    validate(getTransactionCategoriesQuerySchema, "query"),
+    getTransactionCategories
+);
+
+/**
+ * @swagger
+ * /transactions/{id}/payment-status:
+ *   patch:
+ *     summary: Lunasi transaksi yang belum dibayar
+ *     description: Memperbarui `status_pembayaran` transaksi dari `Belum_Bayar` menjadi `Lunas` tanpa perlu mengirim request body.
+ *     tags: [Transactions]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: ID transaksi yang akan dilunasi
+ *         example: 1
+ *     responses:
+ *       200:
+ *         description: Transaksi berhasil dilunasi
+ *       400:
+ *         description: Transaksi sudah berstatus Lunas
+ *       401:
+ *         description: Token tidak ditemukan atau tidak valid
+ *       404:
+ *         description: Transaksi tidak ditemukan
+ */
+router.patch(
+    "/transactions/:id/payment-status",
+    verifyToken,
+    updateTransactionPaymentStatus
+);
 
 export default router;

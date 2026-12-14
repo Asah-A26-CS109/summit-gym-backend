@@ -1,0 +1,28 @@
+meta {
+  name: 15 - Update Payment Status (Not Found)
+  type: http
+  seq: 15
+}
+
+patch {
+  url: {{baseUrl}}/transactions/999999/payment-status
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 404 saat ID transaksi tidak ditemukan", function () {
+    // Arrange
+    const expectedStatus = 404;
+
+    // Act
+    const actualStatus = res.getStatus();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+  });
+}
