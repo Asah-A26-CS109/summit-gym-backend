@@ -4,7 +4,7 @@ import response from "../../../utils/response.js";
 import getMembershipStatus from "../../members/utils/membership-status.js";
 
 export const getAllSubscriptions = async (req, res, next) => {
-    const { status, nama } = req.validated;
+    const { status, nama, page } = req.validated;
 
     const { data, error } = await supabase
         .from("membership")
@@ -87,9 +87,22 @@ export const getAllSubscriptions = async (req, res, next) => {
         );
     }
 
+    // Pagination
+    const limit = 8;
+    const totalData = filteredMembers.length;
+    const totalPages = Math.ceil(totalData / limit);
+    const startIndex = (page - 1) * limit;
+    const paginatedMembers = filteredMembers.slice(startIndex, startIndex + limit);
+
     return response(res, 200, "Data langganan berhasil diambil", {
         summary,
-        members: filteredMembers,
+        members: paginatedMembers,
+        pagination: {
+            page,
+            limit,
+            total_data: totalData,
+            total_pages: totalPages,
+        },
     });
 };
 

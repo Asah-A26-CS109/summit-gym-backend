@@ -1,4 +1,5 @@
 import Joi from "joi";
+import { paginationQuerySchema } from "../../../utils/pagination.js";
 
 export const getSubscriptionsQuerySchema = Joi.object({
     status: Joi.string()
@@ -13,7 +14,7 @@ export const getSubscriptionsQuerySchema = Joi.object({
         )
         .insensitive(),
     nama: Joi.string().allow(""),
-});
+}).concat(paginationQuerySchema);
 
 export const postSubscriptionPayloadSchema = Joi.object({
     id_membership: Joi.number().integer().required(),
