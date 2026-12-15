@@ -1,0 +1,44 @@
+meta {
+  name: 04 - Get Dashboard Visits (Success)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/dashboard/visits
+  body: none
+  auth: none
+}
+
+headers {
+  X-Dashboard-Key: {{dashboard_api_key}}
+}
+
+tests {
+  test("Mengembalikan 200 beserta data kunjungan untuk dashboard DS", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedMessage = "Data dashboard kunjungan berhasil diambil";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(body.data).to.have.all.keys("kunjungan");
+    expect(body.data.kunjungan).to.be.an("array");
+    if (body.data.kunjungan.length > 0) {
+      expect(body.data.kunjungan[0]).to.have.all.keys(
+        "id_kunjungan",
+        "id_pengunjung",
+        "id_riwayat",
+        "tanggal_kunjungan",
+        "status_pengunjung",
+        "waktu_check_in",
+        "waktu_check_out"
+      );
+    }
+  });
+}

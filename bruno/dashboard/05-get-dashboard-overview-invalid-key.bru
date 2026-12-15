@@ -1,0 +1,28 @@
+meta {
+  name: 05 - Get Dashboard Overview (Invalid Dashboard Key)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/dashboard/overview
+  body: none
+  auth: none
+}
+
+headers {
+  X-Dashboard-Key: invalid-dashboard-key
+}
+
+tests {
+  test("Mengembalikan 401 saat X-Dashboard-Key tidak valid", function () {
+    // Arrange
+    const expectedStatus = 401;
+
+    // Act
+    const actualStatus = res.getStatus();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+  });
+}

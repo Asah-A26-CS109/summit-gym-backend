@@ -1,0 +1,24 @@
+meta {
+  name: 01 - Get Dashboard Overview (Unauthorized)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/dashboard/overview
+  body: none
+  auth: none
+}
+
+tests {
+  test("Mengembalikan 401 saat token tidak dikirim", function () {
+    // Arrange
+    const expectedStatus = 401;
+
+    // Act
+    const actualStatus = res.getStatus();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+  });
+}

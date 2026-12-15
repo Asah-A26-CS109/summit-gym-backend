@@ -57,6 +57,16 @@ export const getAllMemberPredictions = async (req, res, next) => {
     try {
         const tanggalAcuan = req.validated?.tanggal_acuan || getTodayWIB();
         const sixtyDaysAgo = subtractDays(tanggalAcuan, 60);
+        const churnCutoffDate = subtractDays(tanggalAcuan, 7);
+
+        // 0. Tandai otomatis label_churn = 1 untuk periode yang sudah lewat > 7 hari tanpa perpanjangan
+        const { error: errChurnSync } = await supabase
+            .from("riwayat_membership")
+            .update({ label_churn: 1 })
+            .is("label_churn", null)
+            .lt("tanggal_akhir", churnCutoffDate);
+
+        if (errChurnSync) return next(errChurnSync);
 
         // 1. Ambil seluruh membership beserta pengunjung & semua riwayat_membership-nya
         const { data: memberships, error: errMemberships } = await supabase

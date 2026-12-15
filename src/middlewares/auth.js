@@ -45,4 +45,25 @@ export const verifyTokenOrCron = async (req, res, next) => {
     return verifyToken(req, res, next);
 };
 
+export const verifyTokenOrDashboardKey = async (req, res, next) => {
+    const dashboardKey = req.headers["x-dashboard-key"];
+
+    if (dashboardKey !== undefined) {
+        const expected = process.env.DASHBOARD_API_KEY;
+        if (!expected) {
+            return next(new AuthenticationError("DASHBOARD_API_KEY belum dikonfigurasi di server"));
+        }
+
+        const a = Buffer.from(String(dashboardKey));
+        const b = Buffer.from(String(expected));
+        if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+            return next(new AuthenticationError("Dashboard API key tidak valid"));
+        }
+
+        return next();
+    }
+
+    return verifyToken(req, res, next);
+};
+
 export default verifyToken;

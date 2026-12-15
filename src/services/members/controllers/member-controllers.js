@@ -201,8 +201,16 @@ export const getMemberVisits = async (req, res, next) => {
 
     if (error) return next(error);
 
-    // Buang properti riwayat_membership dari hasil response
-    const riwayat_kunjungan = data.map(({ riwayat_membership, ...visit }) => visit);
+    // Buang properti riwayat_membership dan format waktu menjadi HH:MM WIB
+    const riwayat_kunjungan = data.map(({ riwayat_membership, ...visit }) => ({
+        ...visit,
+        waktu_check_in: visit.waktu_check_in
+            ? `${String(visit.waktu_check_in).slice(0, 5)} WIB`
+            : null,
+        waktu_check_out: visit.waktu_check_out
+            ? `${String(visit.waktu_check_out).slice(0, 5)} WIB`
+            : null,
+    }));
 
     const totalData = count ?? 0;
     const totalPages = Math.ceil(totalData / limit);
@@ -296,6 +304,8 @@ export const addNewMember = async (req, res, next) => {
             id_paket,
             tanggal_mulai,
             tanggal_akhir,
+            jenis_periode: "baru",
+            label_churn: null,
         })
         .select("id_riwayat, paket (harga)")
         .single();

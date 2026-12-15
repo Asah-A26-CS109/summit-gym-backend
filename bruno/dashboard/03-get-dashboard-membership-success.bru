@@ -1,0 +1,43 @@
+meta {
+  name: 03 - Get Dashboard Membership (Success)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/dashboard/membership
+  body: none
+  auth: none
+}
+
+headers {
+  X-Dashboard-Key: {{dashboard_api_key}}
+}
+
+tests {
+  test("Mengembalikan 200 beserta data membership dan label_churn untuk dashboard DS", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedMessage = "Data dashboard membership berhasil diambil";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+    expect(body.data).to.have.all.keys(
+      "riwayat_membership",
+      "paket",
+      "membership",
+      "pengunjung",
+      "kunjungan"
+    );
+    expect(body.data.riwayat_membership).to.be.an("array");
+    if (body.data.riwayat_membership.length > 0) {
+      expect(body.data.riwayat_membership[0]).to.have.property("jenis_periode");
+      expect(body.data.riwayat_membership[0]).to.have.property("label_churn");
+    }
+  });
+}

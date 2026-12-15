@@ -51,8 +51,12 @@ export const getAllVisits = async (req, res, next) => {
             nama_paket: namaPaket,
             nomor_loker: item.nomor_loker ?? null,
             tanggal_kunjungan: item.tanggal_kunjungan,
-            waktu_check_in: item.waktu_check_in,
-            waktu_check_out: item.waktu_check_out ?? null,
+            waktu_check_in: item.waktu_check_in
+                ? `${String(item.waktu_check_in).slice(0, 5)} WIB`
+                : null,
+            waktu_check_out: item.waktu_check_out
+                ? `${String(item.waktu_check_out).slice(0, 5)} WIB`
+                : null,
             status_kunjungan: item.waktu_check_out ? "Selesai" : "Aktif",
         };
     });

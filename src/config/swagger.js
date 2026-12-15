@@ -26,6 +26,11 @@ const options = {
                     in: "header",
                     name: "X-Cron-Secret",
                 },
+                dashboardKeyAuth: {
+                    type: "apiKey",
+                    in: "header",
+                    name: "X-Dashboard-Key",
+                },
             },
         },
     },

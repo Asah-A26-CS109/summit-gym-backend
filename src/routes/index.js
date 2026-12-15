@@ -8,6 +8,7 @@ import subscriptions from "../services/subscriptions/routes/index.js"
 import transactions from "../services/transactions/routes/index.js"
 import visits from "../services/visits/routes/index.js"
 import ai from "../services/ai/routes/index.js"
+import dashboard from "../services/dashboard/routes/index.js"
 
 const router = Router();
 
@@ -19,5 +20,6 @@ router.use("/", subscriptions)
 router.use("/", transactions)
 router.use("/", visits)
 router.use("/", ai)
+router.use("/", dashboard)
 
 export default router;

@@ -147,6 +147,37 @@ export const renewSubscription = async (req, res, next) => {
     endDate.setDate(endDate.getDate() + paket.durasi * 30);
     const tanggal_akhir = endDate.toLocaleDateString("en-CA");
 
+    // 3b. Ambil riwayat terakhir sebelum perpanjangan untuk menentukan jenis_periode & label_churn
+    const { data: prevRiwayat, error: errPrevRiwayat } = await supabase
+        .from("riwayat_membership")
+        .select("id_riwayat, tanggal_akhir, label_churn")
+        .eq("id_membership", id_membership)
+        .order("tanggal_akhir", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+    if (errPrevRiwayat) return next(errPrevRiwayat);
+
+    let jenis_periode = "perpanjangan";
+    if (prevRiwayat?.tanggal_akhir) {
+        const graceLimit = new Date(`${prevRiwayat.tanggal_akhir}T00:00:00Z`);
+        graceLimit.setUTCDate(graceLimit.getUTCDate() + 7);
+        const graceLimitStr = graceLimit.toISOString().slice(0, 10);
+
+        const isWithinGrace = tanggalMulaiFormatted <= graceLimitStr;
+        jenis_periode = isWithinGrace ? "perpanjangan" : "reaktivasi";
+
+        // Update label_churn pada periode sebelumnya jika masih null
+        if (prevRiwayat.label_churn === null) {
+            const { error: errUpdatePrev } = await supabase
+                .from("riwayat_membership")
+                .update({ label_churn: isWithinGrace ? 0 : 1 })
+                .eq("id_riwayat", prevRiwayat.id_riwayat);
+
+            if (errUpdatePrev) return next(errUpdatePrev);
+        }
+    }
+
     // 4. Insert riwayat_membership baru
     const { data: riwayat, error: errRiwayat } = await supabase
         .from("riwayat_membership")
@@ -155,6 +186,8 @@ export const renewSubscription = async (req, res, next) => {
             id_paket,
             tanggal_mulai: tanggalMulaiFormatted,
             tanggal_akhir,
+            jenis_periode,
+            label_churn: null,
         })
         .select()
         .single();
