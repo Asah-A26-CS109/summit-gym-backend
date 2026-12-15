@@ -372,7 +372,7 @@ export const checkInNonMember = async (req, res, next) => {
     const { data: transaksi, error: errTransaksi } = await supabase
         .from("transaksi")
         .insert({
-            id_kategori: 1,
+            id_kategori: 2,
             id_kunjungan: visit.id_kunjungan,
             kode_transaksi,
             total_transaksi: Number(paket.harga),

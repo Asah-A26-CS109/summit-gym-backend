@@ -527,7 +527,47 @@ router.post("/members", verifyToken, validate(postMemberPayloadSchema), addNewMe
  */
 router.patch("/members/:id", verifyToken, validate(patchMemberPayloadSchema), editMemberById);
 
-// Route upgrade membership dinonaktifkan sementara
-// router.post("/members/upgrade", verifyToken, validate(upgradeMemberPayloadSchema), upgradeMembershipById);
+/**
+ * @swagger
+ * /members/upgrade:
+ *   post:
+ *     summary: Upgrade paket membership aktif ke Gym+Treadmill
+ *     description: Meng-upgrade paket pada riwayat membership aktif milik member ke paket `Gym+Treadmill` dengan durasi yang sama, dan otomatis mencatat selisih biaya upgrade ke tabel transaksi (`id_kategori = 9`).
+ *     tags: [Members]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - id_membership
+ *               - metode_pembayaran
+ *               - status_pembayaran
+ *             properties:
+ *               id_membership:
+ *                 type: integer
+ *                 example: 1
+ *               metode_pembayaran:
+ *                 type: string
+ *                 enum: [Cash, Transfer, QRIS]
+ *                 example: Transfer
+ *               status_pembayaran:
+ *                 type: string
+ *                 enum: [Belum_Bayar, Lunas]
+ *                 example: Lunas
+ *     responses:
+ *       200:
+ *         description: Paket membership berhasil di-upgrade
+ *       400:
+ *         description: Payload tidak valid, member tidak memiliki paket aktif, atau sudah menggunakan Gym+Treadmill
+ *       401:
+ *         description: Token tidak ditemukan atau tidak valid
+ *       404:
+ *         description: Member atau paket tujuan upgrade tidak ditemukan
+ */
+router.post("/members/upgrade", verifyToken, validate(upgradeMemberPayloadSchema), upgradeMembershipById);
 
 export default router;
