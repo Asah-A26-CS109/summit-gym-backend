@@ -5,10 +5,12 @@ import {
     checkInMember,
     checkInNonMember,
     checkOutVisit,
+    getActiveVisits,
     getAllVisits,
     getNonMemberVisitors,
 } from "../controllers/visit-controllers.js";
 import {
+    getActiveVisitsQuerySchema,
     getNonMemberVisitorsQuerySchema,
     getVisitsQuerySchema,
     postMemberCheckInSchema,
@@ -159,6 +161,79 @@ const router = Router();
  *         description: Token tidak ditemukan atau tidak valid
  */
 router.get("/visits", verifyToken, validate(getVisitsQuerySchema, "query"), getAllVisits);
+
+/**
+ * @swagger
+ * /visits/active:
+ *   get:
+ *     summary: Ambil daftar pengunjung/member yang sedang berkunjung (belum check-out)
+ *     description: Mengembalikan seluruh kunjungan aktif (`waktu_check_out` masih `null`) tanpa pagination. Cocok untuk dropdown pilih pengunjung (`id_kunjungan`) pada form tambah transaksi pemasukan.
+ *     tags: [Visits]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Cari berdasarkan nama pengunjung atau nomor loker
+ *         example: Budi
+ *     responses:
+ *       200:
+ *         description: Daftar pengunjung yang sedang berkunjung berhasil diambil
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: Daftar pengunjung yang sedang berkunjung berhasil diambil
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id_kunjungan:
+ *                         type: integer
+ *                         example: 12
+ *                       id_pengunjung:
+ *                         type: integer
+ *                         example: 5
+ *                       id_membership:
+ *                         type: integer
+ *                         nullable: true
+ *                         example: 3
+ *                       nama_pengunjung:
+ *                         type: string
+ *                         example: Budi Santoso
+ *                       status_pengunjung:
+ *                         type: string
+ *                         enum: [Membership, Non-Membership]
+ *                         example: Membership
+ *                       nomor_loker:
+ *                         type: string
+ *                         nullable: true
+ *                         example: L-12
+ *                       tanggal_kunjungan:
+ *                         type: string
+ *                         format: date
+ *                         example: "2026-12-15"
+ *                       waktu_check_in:
+ *                         type: string
+ *                         example: "09:15:00"
+ *       401:
+ *         description: Token tidak ditemukan atau tidak valid
+ */
+router.get(
+    "/visits/active",
+    verifyToken,
+    validate(getActiveVisitsQuerySchema, "query"),
+    getActiveVisits
+);
 
 /**
  * @swagger

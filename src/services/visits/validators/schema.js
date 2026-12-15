@@ -22,6 +22,10 @@ export const getNonMemberVisitorsQuerySchema = Joi.object({
     search: Joi.string().allow(""),
 });
 
+export const getActiveVisitsQuerySchema = Joi.object({
+    search: Joi.string().allow(""),
+});
+
 export const postMemberCheckInSchema = Joi.object({
     id_membership: Joi.number().integer().required(),
     nomor_loker: Joi.string().trim().allow("", null).optional(),

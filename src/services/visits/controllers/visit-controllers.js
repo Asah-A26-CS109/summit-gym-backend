@@ -161,6 +161,60 @@ export const getNonMemberVisitors = async (req, res, next) => {
     return response(res, 200, "Daftar pengunjung non-member berhasil diambil", nonMembers);
 };
 
+export const getActiveVisits = async (req, res, next) => {
+    const { search } = req.validated;
+
+    const { data, error } = await supabase
+        .from("kunjungan")
+        .select(
+            "id_kunjungan, id_pengunjung, tanggal_kunjungan, status_pengunjung, nomor_loker, waktu_check_in, pengunjung (id_pengunjung, nama_pengunjung), riwayat_membership (id_membership, membership (id_membership, pengunjung (id_pengunjung, nama_pengunjung)))"
+        )
+        .is("waktu_check_out", null)
+        .order("tanggal_kunjungan", { ascending: false })
+        .order("waktu_check_in", { ascending: false })
+        .order("id_kunjungan", { ascending: false });
+
+    if (error) return next(error);
+
+    let activeVisits = data.map((item) => {
+        const namaPengunjung =
+            item.pengunjung?.nama_pengunjung ??
+            item.riwayat_membership?.membership?.pengunjung?.nama_pengunjung ??
+            null;
+        const idMembership =
+            item.riwayat_membership?.id_membership ??
+            item.riwayat_membership?.membership?.id_membership ??
+            null;
+
+        return {
+            id_kunjungan: item.id_kunjungan,
+            id_pengunjung: item.id_pengunjung,
+            id_membership: idMembership,
+            nama_pengunjung: namaPengunjung,
+            status_pengunjung: item.status_pengunjung,
+            nomor_loker: item.nomor_loker ?? null,
+            tanggal_kunjungan: item.tanggal_kunjungan,
+            waktu_check_in: item.waktu_check_in,
+        };
+    });
+
+    if (search) {
+        const keyword = search.toLowerCase().trim();
+        activeVisits = activeVisits.filter(
+            (v) =>
+                v.nama_pengunjung?.toLowerCase().includes(keyword) ||
+                v.nomor_loker?.toLowerCase().includes(keyword)
+        );
+    }
+
+    return response(
+        res,
+        200,
+        "Daftar pengunjung yang sedang berkunjung berhasil diambil",
+        activeVisits
+    );
+};
+
 export const checkInMember = async (req, res, next) => {
     const { id_membership, nomor_loker } = req.validated;
     const today = getTodayWIB();
