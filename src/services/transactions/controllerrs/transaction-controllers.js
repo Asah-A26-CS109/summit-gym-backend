@@ -23,35 +23,60 @@ export const getAllTransactions = async (req, res, next) => {
     const { data, error } = await supabase
         .from("transaksi")
         .select(
-            "id_transaksi, id_kategori, kode_transaksi, total_transaksi, metode_pembayaran, status_pembayaran, tanggal_transaksi, deskripsi, kategori_transaksi (nama_kategori, jenis_transaksi), detail_transaksi (id_detail_transaksi, id_produk, jumlah_item, harga_satuan, subtotal, produk (nama_produk))"
+            "id_transaksi, id_kategori, id_kunjungan, id_riwayat, kode_transaksi, total_transaksi, metode_pembayaran, status_pembayaran, tanggal_transaksi, deskripsi, kategori_transaksi (nama_kategori, jenis_transaksi), detail_transaksi (id_detail_transaksi, id_produk, jumlah_item, harga_satuan, subtotal, produk (nama_produk)), kunjungan (id_kunjungan, waktu_check_in, status_pengunjung, pengunjung (nama_pengunjung), riwayat_membership (membership (pengunjung (nama_pengunjung)))), riwayat_membership (membership (pengunjung (nama_pengunjung)))"
         )
         .order("tanggal_transaksi", { ascending: false })
         .order("id_transaksi", { ascending: false });
 
     if (error) return next(error);
 
-    const allTransactions = data.map((item) => ({
-        id_transaksi: item.id_transaksi,
-        kode_transaksi: item.kode_transaksi,
-        tanggal_transaksi: item.tanggal_transaksi,
-        deskripsi: item.deskripsi ?? null,
-        id_kategori: item.id_kategori,
-        nama_kategori: item.kategori_transaksi?.nama_kategori ?? null,
-        jenis_transaksi: item.kategori_transaksi?.jenis_transaksi ?? null,
-        metode_pembayaran: item.metode_pembayaran,
-        status_pembayaran: item.status_pembayaran
-            ? item.status_pembayaran.replace(/_/g, " ")
-            : null,
-        total_transaksi: Number(item.total_transaksi ?? 0),
-        detail_transaksi: (item.detail_transaksi ?? []).map((d) => ({
-            id_detail_transaksi: d.id_detail_transaksi,
-            id_produk: d.id_produk,
-            nama_produk: d.produk?.nama_produk ?? null,
-            jumlah_item: d.jumlah_item,
-            harga_satuan: Number(d.harga_satuan),
-            subtotal: Number(d.subtotal),
-        })),
-    }));
+    const allTransactions = data.map((item) => {
+        const kunjungan = item.kunjungan ?? null;
+        const namaDariKunjungan =
+            kunjungan?.pengunjung?.nama_pengunjung ??
+            kunjungan?.riwayat_membership?.membership?.pengunjung?.nama_pengunjung ??
+            null;
+        const namaDariRiwayat =
+            item.riwayat_membership?.membership?.pengunjung?.nama_pengunjung ?? null;
+        const namaPengunjung = namaDariKunjungan ?? namaDariRiwayat;
+        const statusMembership =
+            kunjungan?.status_pengunjung ?? (item.id_riwayat ? "Membership" : null);
+        const waktuCheckIn = kunjungan?.waktu_check_in
+            ? `${String(kunjungan.waktu_check_in).slice(0, 5)} WIB`
+            : null;
+        const hasPengunjung = Boolean(kunjungan || item.id_riwayat);
+
+        return {
+            id_transaksi: item.id_transaksi,
+            kode_transaksi: item.kode_transaksi,
+            tanggal_transaksi: item.tanggal_transaksi,
+            deskripsi: item.deskripsi ?? null,
+            id_kategori: item.id_kategori,
+            nama_kategori: item.kategori_transaksi?.nama_kategori ?? null,
+            jenis_transaksi: item.kategori_transaksi?.jenis_transaksi ?? null,
+            metode_pembayaran: item.metode_pembayaran,
+            status_pembayaran: item.status_pembayaran
+                ? item.status_pembayaran.replace(/_/g, " ")
+                : null,
+            total_transaksi: Number(item.total_transaksi ?? 0),
+            pengunjung: hasPengunjung
+                ? {
+                      id_kunjungan: item.id_kunjungan ?? null,
+                      nama: namaPengunjung,
+                      waktu_check_in: waktuCheckIn,
+                      status_membership: statusMembership,
+                  }
+                : null,
+            detail_transaksi: (item.detail_transaksi ?? []).map((d) => ({
+                id_detail_transaksi: d.id_detail_transaksi,
+                id_produk: d.id_produk,
+                nama_produk: d.produk?.nama_produk ?? null,
+                jumlah_item: d.jumlah_item,
+                harga_satuan: Number(d.harga_satuan),
+                subtotal: Number(d.subtotal),
+            })),
+        };
+    });
 
     // Hitung 4 summary card dari seluruh transaksi (sebelum filter tab/search)
     const summary = {

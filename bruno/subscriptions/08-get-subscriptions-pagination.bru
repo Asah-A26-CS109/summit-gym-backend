@@ -1,0 +1,40 @@
+meta {
+  name: 08 - Get Subscriptions (Pagination)
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/subscriptions?page=1
+  body: none
+  auth: bearer
+}
+
+params:query {
+  page: 1
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 200 beserta objek pagination yang valid", function () {
+    // Arrange
+    const expectedStatus = 200;
+    const expectedLimit = 8;
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.data.members).to.be.an("array");
+    expect(body.data.members.length).to.be.at.most(expectedLimit);
+    expect(body.data.pagination).to.have.property("page", 1);
+    expect(body.data.pagination).to.have.property("limit", expectedLimit);
+    expect(body.data.pagination).to.have.property("total_data");
+    expect(body.data.pagination).to.have.property("total_pages");
+  });
+}

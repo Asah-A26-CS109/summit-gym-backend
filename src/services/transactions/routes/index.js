@@ -140,6 +140,27 @@ const router = Router();
  *                           total_transaksi:
  *                             type: number
  *                             example: 35000
+ *                           pengunjung:
+ *                             type: object
+ *                             nullable: true
+ *                             properties:
+ *                               id_kunjungan:
+ *                                 type: integer
+ *                                 nullable: true
+ *                                 example: 12
+ *                               nama:
+ *                                 type: string
+ *                                 nullable: true
+ *                                 example: Budi Santoso
+ *                               waktu_check_in:
+ *                                 type: string
+ *                                 nullable: true
+ *                                 example: "09:15 WIB"
+ *                               status_membership:
+ *                                 type: string
+ *                                 nullable: true
+ *                                 enum: [Membership, Non-Membership]
+ *                                 example: Membership
  *                           detail_transaksi:
  *                             type: array
  *                             items:

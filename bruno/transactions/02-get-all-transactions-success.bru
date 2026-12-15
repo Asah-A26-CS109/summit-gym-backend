@@ -40,6 +40,10 @@ tests {
     );
     expect(body.data.transactions).to.be.an("array");
     expect(body.data.transactions.length).to.be.at.most(expectedLimit);
+    if (body.data.transactions.length > 0) {
+      expect(body.data.transactions[0]).to.have.property("pengunjung");
+      expect(body.data.transactions[0].status_pembayaran).to.not.include("_");
+    }
     expect(body.data.pagination).to.have.all.keys("page", "limit", "total_data", "total_pages");
   });
 }
