@@ -194,7 +194,9 @@ export const getActiveVisits = async (req, res, next) => {
             status_pengunjung: item.status_pengunjung,
             nomor_loker: item.nomor_loker ?? null,
             tanggal_kunjungan: item.tanggal_kunjungan,
-            waktu_check_in: item.waktu_check_in,
+            waktu_check_in: item.waktu_check_in
+                ? `${String(item.waktu_check_in).slice(0, 5)} WIB`
+                : null,
         };
     });
 

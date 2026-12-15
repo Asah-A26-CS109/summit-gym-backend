@@ -224,7 +224,7 @@ router.get("/visits", verifyToken, validate(getVisitsQuerySchema, "query"), getA
  *                         example: "2026-12-15"
  *                       waktu_check_in:
  *                         type: string
- *                         example: "09:15:00"
+ *                         example: "09:15 WIB"
  *       401:
  *         description: Token tidak ditemukan atau tidak valid
  */
