@@ -75,6 +75,10 @@ const router = Router();
  *                             type: string
  *                             format: date-time
  *                             example: "2025-01-01T08:00:00"
+ *                           jenis_transaksi:
+ *                             type: string
+ *                             enum: [Pemasukan, Pengeluaran]
+ *                             example: Pemasukan
  *                     kunjungan:
  *                       type: array
  *                       items:

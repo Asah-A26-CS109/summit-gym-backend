@@ -12,7 +12,10 @@ const ErrorHandler = (err, req, res, next) => {
     }
 
     const status = err.statusCode || err.status || 500;
-    const message = err.message || "Internal Server Error";
+    const message =
+        status === 500 && !err.statusCode
+            ? "Terjadi kesalahan pada server, silakan coba lagi nanti"
+            : err.message || "Terjadi kesalahan pada server, silakan coba lagi nanti";
 
     console.error("Unhandled error:", err);
     return response(res, status, message, null);

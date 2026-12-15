@@ -45,7 +45,7 @@ export const getDashboardOverview = async (req, res, next) => {
             ),
             fetchAllRows(
                 "transaksi",
-                "total_transaksi, status_pembayaran, tanggal_transaksi",
+                "total_transaksi, status_pembayaran, tanggal_transaksi, kategori_transaksi (jenis_transaksi)",
                 "id_transaksi"
             ),
             fetchAllRows("kunjungan", "id_kunjungan", "id_kunjungan"),
@@ -55,8 +55,10 @@ export const getDashboardOverview = async (req, res, next) => {
             membership,
             riwayat_membership,
             transaksi: transaksi.map((t) => ({
-                ...t,
                 total_transaksi: Number(t.total_transaksi ?? 0),
+                status_pembayaran: t.status_pembayaran,
+                tanggal_transaksi: t.tanggal_transaksi,
+                jenis_transaksi: t.kategori_transaksi?.jenis_transaksi ?? null,
             })),
             kunjungan,
         });

@@ -34,10 +34,17 @@ const callAiService = async (endpoint, payload) => {
                 "X-API-Key": apiKey,
             },
             body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(30000),
         });
     } catch (networkErr) {
-        const err = new Error("Layanan AI tidak dapat dijangkau");
-        err.statusCode = 503;
+        const isTimeout =
+            networkErr?.name === "TimeoutError" || networkErr?.name === "AbortError";
+        const err = new Error(
+            isTimeout
+                ? "Layanan AI tidak merespons (timeout), silakan coba lagi"
+                : "Layanan AI tidak dapat dijangkau"
+        );
+        err.statusCode = isTimeout ? 504 : 503;
         err.cause = networkErr;
         throw err;
     }
