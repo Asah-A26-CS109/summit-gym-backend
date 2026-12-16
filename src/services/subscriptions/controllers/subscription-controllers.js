@@ -213,7 +213,7 @@ export const renewSubscription = async (req, res, next) => {
     const { data: transaksi, error: errTransaksi } = await supabase
         .from("transaksi")
         .insert({
-            id_kategori: 1,
+            id_kategori: 10,
             id_riwayat: riwayat.id_riwayat,
             kode_transaksi,
             metode_pembayaran,
