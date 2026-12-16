@@ -23,7 +23,7 @@ const formatProduct = (item) => {
 };
 
 export const getAllProducts = async (req, res, next) => {
-    const { kategori, nama } = req.validated;
+    const { kategori, nama, page } = req.validated;
 
     const { data, error } = await supabase
         .from("produk")
@@ -57,9 +57,22 @@ export const getAllProducts = async (req, res, next) => {
         );
     }
 
+    // Pagination
+    const limit = 8;
+    const totalData = filteredProducts.length;
+    const totalPages = Math.ceil(totalData / limit);
+    const startIndex = (page - 1) * limit;
+    const paginatedProducts = filteredProducts.slice(startIndex, startIndex + limit);
+
     return response(res, 200, "Data seluruh produk berhasil diambil", {
         summary,
-        products: filteredProducts,
+        products: paginatedProducts,
+        pagination: {
+            page,
+            limit,
+            total_data: totalData,
+            total_pages: totalPages,
+        },
     });
 };
 

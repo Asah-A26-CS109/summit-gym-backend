@@ -1,0 +1,32 @@
+meta {
+  name: 12 - Get Products (Invalid Page)
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/products?page=0
+  body: none
+  auth: bearer
+}
+
+params:query {
+  page: 0
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test("Mengembalikan 400 saat parameter page tidak valid", function () {
+    // Arrange
+    const expectedStatus = 400;
+
+    // Act
+    const actualStatus = res.getStatus();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+  });
+}

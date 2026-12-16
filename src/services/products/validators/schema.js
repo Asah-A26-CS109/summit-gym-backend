@@ -1,9 +1,10 @@
 import Joi from "joi";
+import { paginationQuerySchema } from "../../../utils/pagination.js";
 
 export const getProductsQuerySchema = Joi.object({
     kategori: Joi.string().valid("Semua", "Makanan", "Minuman").insensitive(),
     nama: Joi.string().allow(""),
-});
+}).concat(paginationQuerySchema);
 
 export const postProductPayloadSchema = Joi.object({
     nama_produk: Joi.string().trim().required(),

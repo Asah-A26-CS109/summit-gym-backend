@@ -26,6 +26,14 @@ const router = Router();
  *       - bearerAuth: []
  *     parameters:
  *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Nomor halaman pagination (8 data per halaman)
+ *         example: 1
+ *       - in: query
  *         name: kategori
  *         schema:
  *           type: string
@@ -95,6 +103,21 @@ const router = Router();
  *                             type: string
  *                             enum: [Tersedia, Stok Menipis, Habis]
  *                             example: Tersedia
+ *                     pagination:
+ *                       type: object
+ *                       properties:
+ *                         page:
+ *                           type: integer
+ *                           example: 1
+ *                         limit:
+ *                           type: integer
+ *                           example: 8
+ *                         total_data:
+ *                           type: integer
+ *                           example: 15
+ *                         total_pages:
+ *                           type: integer
+ *                           example: 2
  *       400:
  *         description: Query parameter tidak valid
  *       401:
