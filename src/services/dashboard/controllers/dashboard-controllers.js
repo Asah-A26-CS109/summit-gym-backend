@@ -36,30 +36,45 @@ const fetchAllRows = async (table, columns, orderColumn) => {
 
 export const getDashboardOverview = async (req, res, next) => {
     try {
-        const [membership, riwayat_membership, transaksi, kunjungan] = await Promise.all([
-            fetchAllRows("membership", "id_membership", "id_membership"),
-            fetchAllRows(
-                "riwayat_membership",
-                "id_membership, tanggal_mulai, tanggal_akhir",
-                "id_riwayat"
-            ),
-            fetchAllRows(
-                "transaksi",
-                "total_transaksi, status_pembayaran, tanggal_transaksi, kategori_transaksi (jenis_transaksi)",
-                "id_transaksi"
-            ),
-            fetchAllRows("kunjungan", "id_kunjungan", "id_kunjungan"),
-        ]);
+        const [membership, riwayat_membership, transaksi, detail_transaksi, produk, kunjungan] =
+            await Promise.all([
+                fetchAllRows("membership", "id_membership", "id_membership"),
+                fetchAllRows(
+                    "riwayat_membership",
+                    "id_membership, tanggal_mulai, tanggal_akhir",
+                    "id_riwayat"
+                ),
+                fetchAllRows(
+                    "transaksi",
+                    "id_transaksi, total_transaksi, status_pembayaran, tanggal_transaksi, kategori_transaksi (jenis_transaksi)",
+                    "id_transaksi"
+                ),
+                fetchAllRows(
+                    "detail_transaksi",
+                    "id_transaksi, id_produk, jumlah_item, subtotal",
+                    "id_detail_transaksi"
+                ),
+                fetchAllRows("produk", "id_produk, nama_produk", "id_produk"),
+                fetchAllRows("kunjungan", "id_kunjungan", "id_kunjungan"),
+            ]);
 
         return response(res, 200, "Data dashboard overview berhasil diambil", {
             membership,
             riwayat_membership,
             transaksi: transaksi.map((t) => ({
+                id_transaksi: t.id_transaksi,
                 total_transaksi: Number(t.total_transaksi ?? 0),
                 status_pembayaran: t.status_pembayaran,
                 tanggal_transaksi: t.tanggal_transaksi,
                 jenis_transaksi: t.kategori_transaksi?.jenis_transaksi ?? null,
             })),
+            detail_transaksi: detail_transaksi.map((d) => ({
+                id_transaksi: d.id_transaksi,
+                id_produk: d.id_produk,
+                jumlah: d.jumlah_item,
+                subtotal: Number(d.subtotal ?? 0),
+            })),
+            produk,
             kunjungan,
         });
     } catch (err) {

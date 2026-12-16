@@ -31,11 +31,15 @@ tests {
       "membership",
       "riwayat_membership",
       "transaksi",
+      "detail_transaksi",
+      "produk",
       "kunjungan"
     );
     expect(body.data.membership).to.be.an("array");
     expect(body.data.riwayat_membership).to.be.an("array");
     expect(body.data.transaksi).to.be.an("array");
+    expect(body.data.detail_transaksi).to.be.an("array");
+    expect(body.data.produk).to.be.an("array");
     expect(body.data.kunjungan).to.be.an("array");
   });
 }

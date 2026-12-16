@@ -13,7 +13,7 @@ const router = Router();
  * /dashboard/overview:
  *   get:
  *     summary: Ambil data mentah untuk halaman Overview dashboard Streamlit
- *     description: Mengembalikan kolom yang dibutuhkan halaman Overview (`membership`, `riwayat_membership`, `transaksi`, `kunjungan`) tanpa terpotong batas 1.000 baris Supabase.
+ *     description: Mengembalikan kolom yang dibutuhkan halaman Overview (`membership`, `riwayat_membership`, `transaksi`, `detail_transaksi`, `produk`, `kunjungan`) tanpa terpotong batas 1.000 baris Supabase.
  *     tags: [Dashboard]
  *     security:
  *       - bearerAuth: []
@@ -64,6 +64,9 @@ const router = Router();
  *                       items:
  *                         type: object
  *                         properties:
+ *                           id_transaksi:
+ *                             type: integer
+ *                             example: 1
  *                           total_transaksi:
  *                             type: number
  *                             example: 150000
@@ -79,6 +82,34 @@ const router = Router();
  *                             type: string
  *                             enum: [Pemasukan, Pengeluaran]
  *                             example: Pemasukan
+ *                     detail_transaksi:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           id_transaksi:
+ *                             type: integer
+ *                             example: 1
+ *                           id_produk:
+ *                             type: integer
+ *                             example: 9
+ *                           jumlah:
+ *                             type: integer
+ *                             example: 2
+ *                           subtotal:
+ *                             type: number
+ *                             example: 10000
+ *                     produk:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           id_produk:
+ *                             type: integer
+ *                             example: 9
+ *                           nama_produk:
+ *                             type: string
+ *                             example: Isoplus
  *                     kunjungan:
  *                       type: array
  *                       items:
