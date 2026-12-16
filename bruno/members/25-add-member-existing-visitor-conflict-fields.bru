@@ -1,0 +1,39 @@
+meta {
+  name: 25 - Add Member Existing Visitor (Reject Biodata Fields)
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{baseUrl}}/members
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "id_pengunjung": {{nonMemberVisitorId}},
+    "nama_pengunjung": "Tidak Boleh Dikirim",
+    "id_paket": 2,
+    "tanggal_mulai": "2026-12-16",
+    "metode_pembayaran": "QRIS",
+    "status_pembayaran": "Lunas"
+  }
+}
+
+tests {
+  test("Mengembalikan 400 jika id_pengunjung dikirim bersamaan dengan biodata", function () {
+    // Arrange
+    const expectedStatus = 400;
+
+    // Act
+    const actualStatus = res.getStatus();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+  });
+}

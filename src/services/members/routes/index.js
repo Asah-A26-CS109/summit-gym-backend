@@ -410,8 +410,8 @@ router.get("/members/:id/subscriptions", verifyToken, validate(paginationQuerySc
  * @swagger
  * /members:
  *   post:
- *     summary: Tambah member baru
- *     description: Mendaftarkan pengunjung baru sekaligus membuat data membership (nomor kartu otomatis), riwayat membership (tanggal akhir dihitung otomatis dari durasi paket), dan catatan transaksi.
+ *     summary: Tambah member baru (pengunjung baru atau pernah berkunjung)
+ *     description: "Mendukung dua alur pendaftaran member: (1) Pengunjung Baru — kirim nama_pengunjung, no_telp, jenis_kelamin, alamat_pengunjung tanpa id_pengunjung; (2) Pernah Berkunjung — cukup kirim id_pengunjung dari dropdown GET /visits/non-members tanpa biodata pengunjung. Otomatis membuat membership (nomor kartu), riwayat membership, dan transaksi."
  *     tags: [Members]
  *     security:
  *       - bearerAuth: []
@@ -422,27 +422,31 @@ router.get("/members/:id/subscriptions", verifyToken, validate(paginationQuerySc
  *           schema:
  *             type: object
  *             required:
- *               - nama_pengunjung
- *               - no_telp
- *               - jenis_kelamin
- *               - alamat_pengunjung
  *               - id_paket
  *               - tanggal_mulai
  *               - metode_pembayaran
  *               - status_pembayaran
  *             properties:
+ *               id_pengunjung:
+ *                 type: integer
+ *                 description: Opsional; isi jika pengunjung sudah pernah berkunjung (jangan kirim biodata jika field ini diisi)
+ *                 example: 25
  *               nama_pengunjung:
  *                 type: string
+ *                 description: Wajib jika `id_pengunjung` tidak dikirim
  *                 example: Budi Santoso
  *               no_telp:
  *                 type: string
+ *                 description: Wajib jika `id_pengunjung` tidak dikirim (unique)
  *                 example: "081234567890"
  *               jenis_kelamin:
  *                 type: string
  *                 enum: [Laki-Laki, Wanita]
+ *                 description: Wajib jika `id_pengunjung` tidak dikirim
  *                 example: Laki-Laki
  *               alamat_pengunjung:
  *                 type: string
+ *                 description: Wajib jika `id_pengunjung` tidak dikirim
  *                 example: Jl. Merdeka No. 10, Bandung
  *               id_paket:
  *                 type: integer
@@ -463,9 +467,13 @@ router.get("/members/:id/subscriptions", verifyToken, validate(paginationQuerySc
  *       201:
  *         description: Member berhasil ditambahkan
  *       400:
- *         description: Payload tidak valid
+ *         description: Payload tidak valid atau pengunjung sudah terdaftar sebagai member
  *       401:
  *         description: Token tidak ditemukan atau tidak valid
+ *       404:
+ *         description: Pengunjung tidak ditemukan
+ *       409:
+ *         description: Nomor telepon sudah terdaftar
  */
 router.post("/members", verifyToken, validate(postMemberPayloadSchema), addNewMember);
 

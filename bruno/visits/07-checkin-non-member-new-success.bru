@@ -17,7 +17,7 @@ auth:bearer {
 body:json {
   {
     "nama_pengunjung": "Arif Budiman Test",
-    "no_telp": "081290001122",
+    "no_telp": "{{random_phone}}",
     "jenis_kelamin": "Laki-Laki",
     "alamat_pengunjung": "Jl. Kaliurang No. 12, Sleman",
     "id_paket": 1,
@@ -25,6 +25,12 @@ body:json {
     "metode_pembayaran": "Cash",
     "status_pembayaran": "Lunas"
   }
+}
+
+script:pre-request {
+  const randomDigits = String(Math.floor(100 + Math.random() * 900));
+  const randomPhone = "08" + String(Date.now()).slice(-7) + randomDigits;
+  bru.setVar("random_phone", randomPhone);
 }
 
 script:post-response {

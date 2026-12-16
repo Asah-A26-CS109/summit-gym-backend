@@ -1,0 +1,38 @@
+meta {
+  name: 24 - Add Member Existing Visitor (Not Found)
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{baseUrl}}/members
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "id_pengunjung": 999999,
+    "id_paket": 2,
+    "tanggal_mulai": "2026-12-16",
+    "metode_pembayaran": "QRIS",
+    "status_pembayaran": "Lunas"
+  }
+}
+
+tests {
+  test("Mengembalikan 404 saat id_pengunjung tidak ditemukan", function () {
+    // Arrange
+    const expectedStatus = 404;
+
+    // Act
+    const actualStatus = res.getStatus();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+  });
+}

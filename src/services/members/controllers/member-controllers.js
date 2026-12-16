@@ -228,6 +228,7 @@ export const getMemberVisits = async (req, res, next) => {
 
 export const addNewMember = async (req, res, next) => {
     const {
+        id_pengunjung: existingVisitorId,
         nama_pengunjung,
         no_telp,
         jenis_kelamin,
@@ -238,19 +239,42 @@ export const addNewMember = async (req, res, next) => {
         status_pembayaran,
     } = req.validated
 
-    // Insert pengunjung
-    const { data: pengunjung, error: errPengunjung } = await supabase
-        .from("pengunjung")
-        .insert({
-            nama_pengunjung,
-            no_telp,
-            jenis_kelamin,
-            alamat_pengunjung
-        })
-        .select()
-        .single();
+    let visitorId = existingVisitorId;
 
-    if (errPengunjung) return next(errPengunjung);
+    if (existingVisitorId) {
+        // Pastikan pengunjung ada dan belum terdaftar sebagai member
+        const { data: existingVisitor, error: errVisitor } = await supabase
+            .from("pengunjung")
+            .select("id_pengunjung, membership (id_membership)")
+            .eq("id_pengunjung", existingVisitorId)
+            .maybeSingle();
+
+        if (errVisitor) return next(errVisitor);
+        if (!existingVisitor) {
+            return next(new NotFoundError("Pengunjung tidak ditemukan"));
+        }
+        if (existingVisitor.membership && existingVisitor.membership.length > 0) {
+            return next(new InvariantError("Pengunjung tersebut sudah terdaftar sebagai member"));
+        }
+
+        visitorId = existingVisitor.id_pengunjung;
+    } else {
+        // Insert pengunjung baru
+        const { data: pengunjung, error: errPengunjung } = await supabase
+            .from("pengunjung")
+            .insert({
+                nama_pengunjung,
+                no_telp,
+                jenis_kelamin,
+                alamat_pengunjung
+            })
+            .select()
+            .single();
+
+        if (errPengunjung) return next(errPengunjung);
+
+        visitorId = pengunjung.id_pengunjung;
+    }
 
     // Ambil data membership terakhir
     const { data: lastMember, error: errLast } = await supabase
@@ -271,7 +295,7 @@ export const addNewMember = async (req, res, next) => {
     const { data: membership, error: errMembership } = await supabase
         .from("membership")
         .insert({
-            id_pengunjung: pengunjung.id_pengunjung,
+            id_pengunjung: visitorId,
             nomor_kartu,
             tanggal_daftar: new Date().toLocaleDateString("en-CA")
         })

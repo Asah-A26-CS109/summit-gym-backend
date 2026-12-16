@@ -16,9 +16,15 @@ auth:bearer {
 
 body:json {
   {
-    "no_telp": "089876543210",
+    "no_telp": "{{random_phone}}",
     "tanggal_mulai": "2026-12-10"
   }
+}
+
+script:pre-request {
+  const randomDigits = String(Math.floor(100 + Math.random() * 900));
+  const randomPhone = "08" + String(Date.now()).slice(-7) + randomDigits;
+  bru.setVar("random_phone", randomPhone);
 }
 
 tests {

@@ -12,11 +12,30 @@ export const getMembersQuerySchema = Joi.object({
 }).concat(paginationQuerySchema);
 
 export const postMemberPayloadSchema = Joi.object({
-  // Tabel pengunjung
-  nama_pengunjung: Joi.string().required(),
-  no_telp: Joi.string().required(),
-  jenis_kelamin: Joi.string().valid("Laki-Laki", "Wanita").required(),
-  alamat_pengunjung: Joi.string().required(),
+  // Jika sudah pernah berkunjung, cukup kirim id_pengunjung saja
+  id_pengunjung: Joi.number().integer().optional(),
+
+  // Wajib jika pengunjung baru (id_pengunjung tidak dikirim)
+  nama_pengunjung: Joi.string().trim().when("id_pengunjung", {
+    is: Joi.exist(),
+    then: Joi.forbidden(),
+    otherwise: Joi.required(),
+  }),
+  no_telp: Joi.string().trim().when("id_pengunjung", {
+    is: Joi.exist(),
+    then: Joi.forbidden(),
+    otherwise: Joi.required(),
+  }),
+  jenis_kelamin: Joi.string().valid("Laki-Laki", "Wanita").when("id_pengunjung", {
+    is: Joi.exist(),
+    then: Joi.forbidden(),
+    otherwise: Joi.required(),
+  }),
+  alamat_pengunjung: Joi.string().trim().when("id_pengunjung", {
+    is: Joi.exist(),
+    then: Joi.forbidden(),
+    otherwise: Joi.required(),
+  }),
 
   // Tabel riwayat_membership
   id_paket: Joi.number().integer().required(),

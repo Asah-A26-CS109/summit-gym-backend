@@ -1,0 +1,38 @@
+meta {
+  name: 27 - Add Member Existing Visitor (Already Member)
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{baseUrl}}/members
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "id_pengunjung": {{nonMemberVisitorId}},
+    "id_paket": 2,
+    "tanggal_mulai": "2026-12-16",
+    "metode_pembayaran": "QRIS",
+    "status_pembayaran": "Lunas"
+  }
+}
+
+tests {
+  test("Mengembalikan 400 saat pengunjung tersebut sudah terdaftar sebagai member", function () {
+    // Arrange
+    const expectedStatus = 400;
+
+    // Act
+    const actualStatus = res.getStatus();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+  });
+}

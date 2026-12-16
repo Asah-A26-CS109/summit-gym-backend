@@ -1,0 +1,41 @@
+meta {
+  name: 26 - Add Member Existing Visitor (Success)
+  type: http
+  seq: 26
+}
+
+post {
+  url: {{baseUrl}}/members
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "id_pengunjung": {{nonMemberVisitorId}},
+    "id_paket": 2,
+    "tanggal_mulai": "2026-12-16",
+    "metode_pembayaran": "QRIS",
+    "status_pembayaran": "Lunas"
+  }
+}
+
+tests {
+  test("Mengembalikan 201 saat pengunjung lama berhasil didaftarkan menjadi member", function () {
+    // Arrange
+    const expectedStatus = 201;
+    const expectedMessage = "Member berhasil ditambahkan";
+
+    // Act
+    const actualStatus = res.getStatus();
+    const body = res.getBody();
+
+    // Assert
+    expect(actualStatus).to.equal(expectedStatus);
+    expect(body.message).to.equal(expectedMessage);
+  });
+}

@@ -253,7 +253,43 @@ router.get(
  *         example: Arif
  *     responses:
  *       200:
- *         description: Daftar pengunjung non-member berhasil diambil
+ *         description: Daftar pengunjung non-member berhasil diambil (beserta tanggal_kunjungan_terakhir untuk dropdown Pernah Berkunjung)
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: Daftar pengunjung non-member berhasil diambil
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id_pengunjung:
+ *                         type: integer
+ *                         example: 25
+ *                       nama_pengunjung:
+ *                         type: string
+ *                         example: Budi Santoso
+ *                       no_telp:
+ *                         type: string
+ *                         example: "081234567890"
+ *                       jenis_kelamin:
+ *                         type: string
+ *                         example: Laki-Laki
+ *                       alamat_pengunjung:
+ *                         type: string
+ *                         example: Jl. Merdeka No. 10
+ *                       tanggal_kunjungan_terakhir:
+ *                         type: string
+ *                         format: date
+ *                         nullable: true
+ *                         example: "2026-12-14"
  *       401:
  *         description: Token tidak ditemukan atau tidak valid
  */

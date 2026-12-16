@@ -11,6 +11,14 @@ const ErrorHandler = (err, req, res, next) => {
         return response(res, 400, err.details[0].message, null);
     }
 
+    if (err.code === "23505") {
+        const detailText = `${err.message || ""} ${err.details || ""}`.toLowerCase();
+        const duplicateMessage = detailText.includes("no_telp")
+            ? "Nomor telepon sudah terdaftar"
+            : "Data sudah terdaftar (duplikat)";
+        return response(res, 409, duplicateMessage, null);
+    }
+
     const status = err.statusCode || err.status || 500;
     const message =
         status === 500 && !err.statusCode

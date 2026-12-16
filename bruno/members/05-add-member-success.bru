@@ -17,7 +17,7 @@ auth:bearer {
 body:json {
   {
     "nama_pengunjung": "Budi Santoso Test",
-    "no_telp": "081234567890",
+    "no_telp": "{{random_phone}}",
     "jenis_kelamin": "Laki-Laki",
     "alamat_pengunjung": "Jl. Merdeka No. 10, Bandung",
     "id_paket": 2,
@@ -25,6 +25,12 @@ body:json {
     "metode_pembayaran": "QRIS",
     "status_pembayaran": "Lunas"
   }
+}
+
+script:pre-request {
+  const randomDigits = String(Math.floor(100 + Math.random() * 900));
+  const randomPhone = "08" + String(Date.now()).slice(-7) + randomDigits;
+  bru.setVar("random_phone", randomPhone);
 }
 
 tests {

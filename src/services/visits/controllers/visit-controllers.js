@@ -166,8 +166,15 @@ export const getNonMemberVisitors = async (req, res, next) => {
 
     let query = supabase
         .from("pengunjung")
-        .select("id_pengunjung, nama_pengunjung, no_telp, jenis_kelamin, alamat_pengunjung, membership (id_membership)")
-        .order("id_pengunjung", { ascending: false });
+        .select(
+            "id_pengunjung, nama_pengunjung, no_telp, jenis_kelamin, alamat_pengunjung, membership (id_membership), kunjungan (tanggal_kunjungan)"
+        )
+        .order("id_pengunjung", { ascending: false })
+        .order("tanggal_kunjungan", {
+            referencedTable: "kunjungan",
+            ascending: false,
+        })
+        .limit(1, { referencedTable: "kunjungan" });
 
     if (search) {
         const keyword = search.trim();
@@ -180,7 +187,10 @@ export const getNonMemberVisitors = async (req, res, next) => {
     // Ambil hanya pengunjung yang bukan member (tidak punya record di membership)
     const nonMembers = data
         .filter((p) => !p.membership || p.membership.length === 0)
-        .map(({ membership, ...visitor }) => visitor);
+        .map(({ membership, kunjungan, ...visitor }) => ({
+            ...visitor,
+            tanggal_kunjungan_terakhir: kunjungan?.[0]?.tanggal_kunjungan ?? null,
+        }));
 
     return response(res, 200, "Daftar pengunjung non-member berhasil diambil", nonMembers);
 };
