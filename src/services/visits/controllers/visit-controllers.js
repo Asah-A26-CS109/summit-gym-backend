@@ -14,131 +14,151 @@ const getCurrentTimeWIB = () =>
     }); // format "HH:MM:SS"
 
 export const getAllVisits = async (req, res, next) => {
-    const { filter, tanggal_mulai, tanggal_akhir, search, page } = req.validated;
-    const today = getTodayWIB();
+    try {
+        const { filter, tanggal_mulai, tanggal_akhir, search, page } = req.validated;
+        const today = getTodayWIB();
 
-    const { data, error } = await supabase
-        .from("kunjungan")
-        .select(
-            "id_kunjungan, id_pengunjung, id_riwayat, id_paket, tanggal_kunjungan, status_pengunjung, nomor_loker, waktu_check_in, waktu_check_out, pengunjung (id_pengunjung, nama_pengunjung), paket (id_paket, nama_paket), riwayat_membership (id_membership, paket (id_paket, nama_paket), membership (id_membership, nomor_kartu, pengunjung (id_pengunjung, nama_pengunjung)))"
-        )
-        .order("tanggal_kunjungan", { ascending: false })
-        .order("waktu_check_in", { ascending: false })
-        .order("id_kunjungan", { ascending: false });
+        const limit = 8;
+        const startIndex = (page - 1) * limit;
+        const endIndex = startIndex + limit - 1;
 
-    if (error) return next(error);
+        // 1. Query ringan untuk 4 summary card (hanya kunjungan hari ini atau yang sedang berkunjung)
+        const summaryPromise = supabase
+            .from("kunjungan")
+            .select("tanggal_kunjungan, status_pengunjung, waktu_check_out")
+            .or(`tanggal_kunjungan.eq.${today},waktu_check_out.is.null`);
 
-    const allVisits = data.map((item) => {
-        const namaPengunjung =
-            item.pengunjung?.nama_pengunjung ??
-            item.riwayat_membership?.membership?.pengunjung?.nama_pengunjung ??
-            null;
-        const namaPaket =
-            item.paket?.nama_paket ??
-            item.riwayat_membership?.paket?.nama_paket ??
-            null;
-        const idMembership =
-            item.riwayat_membership?.id_membership ??
-            item.riwayat_membership?.membership?.id_membership ??
-            null;
+        // 2. Jika ada filter search, cari id_pengunjung yang cocok (tanpa join berat)
+        let matchingVisitorIds = [];
+        if (search && search.trim()) {
+            const keyword = search.trim();
+            const { data: matchedVisitors, error: errVisitors } = await supabase
+                .from("pengunjung")
+                .select("id_pengunjung")
+                .ilike("nama_pengunjung", `%${keyword}%`);
 
-        return {
-            id_kunjungan: item.id_kunjungan,
-            id_pengunjung: item.id_pengunjung,
-            id_membership: idMembership,
-            nama_pengunjung: namaPengunjung,
-            status_pengunjung: item.status_pengunjung,
-            nama_paket: namaPaket,
-            nomor_loker: item.nomor_loker ?? null,
-            tanggal_kunjungan: item.tanggal_kunjungan,
-            waktu_check_in: item.waktu_check_in
-                ? `${String(item.waktu_check_in).slice(0, 5)} WIB`
-                : null,
-            waktu_check_out: item.waktu_check_out
-                ? `${String(item.waktu_check_out).slice(0, 5)} WIB`
-                : null,
-            status_kunjungan: item.waktu_check_out ? "Selesai" : "Aktif",
-        };
-    });
+            if (errVisitors) return next(errVisitors);
+            matchingVisitorIds = (matchedVisitors ?? []).map((v) => v.id_pengunjung);
+        }
 
-    // Hitung 4 KPI summary cards sebelum filter tab/search
-    const summary = {
-        kunjungan_hari_ini: 0,
-        member: 0,
-        non_member: 0,
-        sedang_berkunjung: 0,
-    };
+        // 3. Query utama dengan filter & pagination langsung di SQL (hanya join 8 baris!)
+        let listQuery = supabase
+            .from("kunjungan")
+            .select(
+                "id_kunjungan, id_pengunjung, id_riwayat, id_paket, tanggal_kunjungan, status_pengunjung, nomor_loker, waktu_check_in, waktu_check_out, pengunjung (id_pengunjung, nama_pengunjung), paket (id_paket, nama_paket), riwayat_membership (id_membership, paket (id_paket, nama_paket), membership (id_membership, nomor_kartu, pengunjung (id_pengunjung, nama_pengunjung)))",
+                { count: "exact" }
+            )
+            .order("tanggal_kunjungan", { ascending: false })
+            .order("waktu_check_in", { ascending: false })
+            .order("id_kunjungan", { ascending: false });
 
-    for (const v of allVisits) {
-        if (v.tanggal_kunjungan === today) {
-            summary.kunjungan_hari_ini += 1;
-            if (v.status_pengunjung === "Membership") {
-                summary.member += 1;
-            } else {
-                summary.non_member += 1;
+        if (filter) {
+            const normalized = filter.toLowerCase().trim();
+            if (normalized === "sedang berkunjung" || normalized === "sedang_berkunjung") {
+                listQuery = listQuery.is("waktu_check_out", null);
+            } else if (normalized === "member" || normalized === "membership") {
+                listQuery = listQuery.eq("status_pengunjung", "Membership");
+            } else if (normalized === "non-member" || normalized === "non-membership") {
+                listQuery = listQuery.eq("status_pengunjung", "Non-Membership");
             }
         }
-        if (!v.waktu_check_out) {
-            summary.sedang_berkunjung += 1;
+
+        if (tanggal_mulai) {
+            const startStr = new Date(tanggal_mulai).toLocaleDateString("en-CA");
+            listQuery = listQuery.gte("tanggal_kunjungan", startStr);
         }
-    }
 
-    let filtered = allVisits;
-
-    // Filter tab: Semua | Sedang Berkunjung | Member | Non-member
-    if (filter) {
-        const normalized = filter.toLowerCase().trim();
-        if (normalized === "sedang berkunjung" || normalized === "sedang_berkunjung") {
-            filtered = filtered.filter((v) => !v.waktu_check_out);
-        } else if (normalized === "member" || normalized === "membership") {
-            filtered = filtered.filter((v) => v.status_pengunjung === "Membership");
-        } else if (normalized === "non-member" || normalized === "non-membership") {
-            filtered = filtered.filter((v) => v.status_pengunjung === "Non-Membership");
+        if (tanggal_akhir) {
+            const endStr = new Date(tanggal_akhir).toLocaleDateString("en-CA");
+            listQuery = listQuery.lte("tanggal_kunjungan", endStr);
         }
+
+        if (search && search.trim()) {
+            const keyword = search.trim();
+            const orFilters = [`nomor_loker.ilike.%${keyword}%`];
+            if (matchingVisitorIds.length > 0) {
+                orFilters.push(`id_pengunjung.in.(${matchingVisitorIds.join(",")})`);
+            }
+            listQuery = listQuery.or(orFilters.join(","));
+        }
+
+        listQuery = listQuery.range(startIndex, endIndex);
+
+        const [summaryResult, listResult] = await Promise.all([summaryPromise, listQuery]);
+
+        if (summaryResult.error) return next(summaryResult.error);
+        if (listResult.error) return next(listResult.error);
+
+        const summary = {
+            kunjungan_hari_ini: 0,
+            member: 0,
+            non_member: 0,
+            sedang_berkunjung: 0,
+        };
+
+        for (const v of summaryResult.data ?? []) {
+            if (v.tanggal_kunjungan === today) {
+                summary.kunjungan_hari_ini += 1;
+                if (v.status_pengunjung === "Membership") {
+                    summary.member += 1;
+                } else {
+                    summary.non_member += 1;
+                }
+            }
+            if (!v.waktu_check_out) {
+                summary.sedang_berkunjung += 1;
+            }
+        }
+
+        const paginatedVisits = (listResult.data ?? []).map((item) => {
+            const namaPengunjung =
+                item.pengunjung?.nama_pengunjung ??
+                item.riwayat_membership?.membership?.pengunjung?.nama_pengunjung ??
+                null;
+            const namaPaket =
+                item.paket?.nama_paket ??
+                item.riwayat_membership?.paket?.nama_paket ??
+                null;
+            const idMembership =
+                item.riwayat_membership?.id_membership ??
+                item.riwayat_membership?.membership?.id_membership ??
+                null;
+
+            return {
+                id_kunjungan: item.id_kunjungan,
+                id_pengunjung: item.id_pengunjung,
+                id_membership: idMembership,
+                nama_pengunjung: namaPengunjung,
+                status_pengunjung: item.status_pengunjung,
+                nama_paket: namaPaket,
+                nomor_loker: item.nomor_loker ?? null,
+                tanggal_kunjungan: item.tanggal_kunjungan,
+                waktu_check_in: item.waktu_check_in
+                    ? `${String(item.waktu_check_in).slice(0, 5)} WIB`
+                    : null,
+                waktu_check_out: item.waktu_check_out
+                    ? `${String(item.waktu_check_out).slice(0, 5)} WIB`
+                    : null,
+                status_kunjungan: item.waktu_check_out ? "Selesai" : "Aktif",
+            };
+        });
+
+        const totalData = listResult.count ?? 0;
+        const totalPages = Math.ceil(totalData / limit);
+
+        return response(res, 200, "Data kehadiran berhasil diambil", {
+            summary,
+            visits: paginatedVisits,
+            pagination: {
+                page,
+                limit,
+                total_data: totalData,
+                total_pages: totalPages,
+            },
+        });
+    } catch (err) {
+        return next(err);
     }
-
-    // Filter rentang tanggal
-    if (tanggal_mulai) {
-        const startStr = new Date(tanggal_mulai).toLocaleDateString("en-CA");
-        filtered = filtered.filter(
-            (v) => v.tanggal_kunjungan && v.tanggal_kunjungan >= startStr
-        );
-    }
-
-    if (tanggal_akhir) {
-        const endStr = new Date(tanggal_akhir).toLocaleDateString("en-CA");
-        filtered = filtered.filter(
-            (v) => v.tanggal_kunjungan && v.tanggal_kunjungan <= endStr
-        );
-    }
-
-    // Filter pencarian nama pengunjung atau nomor loker
-    if (search) {
-        const keyword = search.toLowerCase().trim();
-        filtered = filtered.filter(
-            (v) =>
-                v.nama_pengunjung?.toLowerCase().includes(keyword) ||
-                v.nomor_loker?.toLowerCase().includes(keyword)
-        );
-    }
-
-    // Pagination (8 per halaman sesuai UI)
-    const limit = 8;
-    const totalData = filtered.length;
-    const totalPages = Math.ceil(totalData / limit);
-    const startIndex = (page - 1) * limit;
-    const paginatedVisits = filtered.slice(startIndex, startIndex + limit);
-
-    return response(res, 200, "Data kehadiran berhasil diambil", {
-        summary,
-        visits: paginatedVisits,
-        pagination: {
-            page,
-            limit,
-            total_data: totalData,
-            total_pages: totalPages,
-        },
-    });
 };
 
 export const getNonMemberVisitors = async (req, res, next) => {

@@ -18,157 +18,187 @@ const getNextTransactionCode = async () => {
 };
 
 export const getAllTransactions = async (req, res, next) => {
-    const { jenis, status_pembayaran, tanggal_mulai, tanggal_akhir, search, page } = req.validated;
+    try {
+        const { jenis, status_pembayaran, tanggal_mulai, tanggal_akhir, search, page } =
+            req.validated;
 
-    const { data, error } = await supabase
-        .from("transaksi")
-        .select(
-            "id_transaksi, id_kategori, id_kunjungan, id_riwayat, kode_transaksi, total_transaksi, metode_pembayaran, status_pembayaran, tanggal_transaksi, deskripsi, kategori_transaksi (nama_kategori, jenis_transaksi), detail_transaksi (id_detail_transaksi, id_produk, jumlah_item, harga_satuan, subtotal, produk (nama_produk)), kunjungan (id_kunjungan, waktu_check_in, status_pengunjung, pengunjung (nama_pengunjung), riwayat_membership (membership (pengunjung (nama_pengunjung)))), riwayat_membership (membership (pengunjung (nama_pengunjung)))"
-        )
-        .order("tanggal_transaksi", { ascending: false })
-        .order("id_transaksi", { ascending: false });
+        const limit = 8;
+        const startIndex = (page - 1) * limit;
+        const endIndex = startIndex + limit - 1;
 
-    if (error) return next(error);
+        // 1. Query ringan untuk 4 summary card (tanpa join detail_transaksi / kunjungan / pengunjung)
+        const summaryPromise = supabase
+            .from("transaksi")
+            .select("total_transaksi, status_pembayaran, kategori_transaksi (jenis_transaksi)");
 
-    const allTransactions = data.map((item) => {
-        const kunjungan = item.kunjungan ?? null;
-        const namaDariKunjungan =
-            kunjungan?.pengunjung?.nama_pengunjung ??
-            kunjungan?.riwayat_membership?.membership?.pengunjung?.nama_pengunjung ??
-            null;
-        const namaDariRiwayat =
-            item.riwayat_membership?.membership?.pengunjung?.nama_pengunjung ?? null;
-        const namaPengunjung = namaDariKunjungan ?? namaDariRiwayat;
-        const statusMembership =
-            kunjungan?.status_pengunjung ?? (item.id_riwayat ? "Membership" : null);
-        const waktuCheckIn = kunjungan?.waktu_check_in
-            ? `${String(kunjungan.waktu_check_in).slice(0, 5)} WIB`
-            : null;
-        const hasPengunjung = Boolean(kunjungan || item.id_riwayat);
+        // 2. Jika ada filter search, cari id_kategori yang cocok (tabel kategori sangat kecil)
+        let matchingCategoryIds = [];
+        if (search && search.trim()) {
+            const keyword = search.trim();
+            const { data: matchedCategories, error: errCat } = await supabase
+                .from("kategori_transaksi")
+                .select("id_kategori")
+                .ilike("nama_kategori", `%${keyword}%`);
 
-        return {
-            id_transaksi: item.id_transaksi,
-            kode_transaksi: item.kode_transaksi,
-            tanggal_transaksi: item.tanggal_transaksi,
-            deskripsi: item.deskripsi ?? null,
-            id_kategori: item.id_kategori,
-            nama_kategori: item.kategori_transaksi?.nama_kategori ?? null,
-            jenis_transaksi: item.kategori_transaksi?.jenis_transaksi ?? null,
-            metode_pembayaran: item.metode_pembayaran,
-            status_pembayaran: item.status_pembayaran
-                ? item.status_pembayaran.replace(/_/g, " ")
-                : null,
-            total_transaksi: Number(item.total_transaksi ?? 0),
-            pengunjung: hasPengunjung
-                ? {
-                      id_kunjungan: item.id_kunjungan ?? null,
-                      nama: namaPengunjung,
-                      waktu_check_in: waktuCheckIn,
-                      status_membership: statusMembership,
-                  }
-                : null,
-            detail_transaksi: (item.detail_transaksi ?? []).map((d) => ({
-                id_detail_transaksi: d.id_detail_transaksi,
-                id_produk: d.id_produk,
-                nama_produk: d.produk?.nama_produk ?? null,
-                jumlah_item: d.jumlah_item,
-                harga_satuan: Number(d.harga_satuan),
-                subtotal: Number(d.subtotal),
-            })),
+            if (errCat) return next(errCat);
+            matchingCategoryIds = (matchedCategories ?? []).map((c) => c.id_kategori);
+        }
+
+        // 3. Query utama dengan filter & pagination langsung di SQL (hanya join 8 baris!)
+        const normalizedJenis = jenis?.toLowerCase().trim();
+        const filterByJenisTransaksi =
+            normalizedJenis === "pemasukan"
+                ? "Pemasukan"
+                : normalizedJenis === "pengeluaran"
+                  ? "Pengeluaran"
+                  : null;
+
+        const kategoriSelect = filterByJenisTransaksi
+            ? "kategori_transaksi!inner (nama_kategori, jenis_transaksi)"
+            : "kategori_transaksi (nama_kategori, jenis_transaksi)";
+
+        let listQuery = supabase
+            .from("transaksi")
+            .select(
+                `id_transaksi, id_kategori, id_kunjungan, id_riwayat, kode_transaksi, total_transaksi, metode_pembayaran, status_pembayaran, tanggal_transaksi, deskripsi, ${kategoriSelect}, detail_transaksi (id_detail_transaksi, id_produk, jumlah_item, harga_satuan, subtotal, produk (nama_produk)), kunjungan (id_kunjungan, waktu_check_in, status_pengunjung, pengunjung (nama_pengunjung), riwayat_membership (membership (pengunjung (nama_pengunjung)))), riwayat_membership (membership (pengunjung (nama_pengunjung)))`,
+                { count: "exact" }
+            )
+            .order("tanggal_transaksi", { ascending: false })
+            .order("id_transaksi", { ascending: false });
+
+        if (filterByJenisTransaksi) {
+            listQuery = listQuery.eq("kategori_transaksi.jenis_transaksi", filterByJenisTransaksi);
+        } else if (normalizedJenis === "belum_bayar" || normalizedJenis === "belum lunas") {
+            listQuery = listQuery.eq("status_pembayaran", "Belum_Bayar");
+        }
+
+        if (status_pembayaran) {
+            const normalizedStatus = status_pembayaran.toLowerCase().trim();
+            if (normalizedStatus === "lunas") {
+                listQuery = listQuery.eq("status_pembayaran", "Lunas");
+            } else if (
+                normalizedStatus === "belum_bayar" ||
+                normalizedStatus === "belum bayar" ||
+                normalizedStatus === "belum lunas"
+            ) {
+                listQuery = listQuery.eq("status_pembayaran", "Belum_Bayar");
+            }
+        }
+
+        if (tanggal_mulai) {
+            const startStr = new Date(tanggal_mulai).toLocaleDateString("en-CA");
+            listQuery = listQuery.gte("tanggal_transaksi", `${startStr}T00:00:00`);
+        }
+
+        if (tanggal_akhir) {
+            const endStr = new Date(tanggal_akhir).toLocaleDateString("en-CA");
+            listQuery = listQuery.lte("tanggal_transaksi", `${endStr}T23:59:59.999`);
+        }
+
+        if (search && search.trim()) {
+            const keyword = search.trim();
+            const orFilters = [
+                `deskripsi.ilike.%${keyword}%`,
+                `kode_transaksi.ilike.%${keyword}%`,
+            ];
+            if (matchingCategoryIds.length > 0) {
+                orFilters.push(`id_kategori.in.(${matchingCategoryIds.join(",")})`);
+            }
+            listQuery = listQuery.or(orFilters.join(","));
+        }
+
+        listQuery = listQuery.range(startIndex, endIndex);
+
+        const [summaryResult, listResult] = await Promise.all([summaryPromise, listQuery]);
+
+        if (summaryResult.error) return next(summaryResult.error);
+        if (listResult.error) return next(listResult.error);
+
+        const summary = {
+            total_pemasukan: 0,
+            total_pengeluaran: 0,
+            jumlah_transaksi: (summaryResult.data ?? []).length,
+            belum_lunas: 0,
         };
-    });
 
-    // Hitung 4 summary card dari seluruh transaksi (sebelum filter tab/search)
-    const summary = {
-        total_pemasukan: 0,
-        total_pengeluaran: 0,
-        jumlah_transaksi: allTransactions.length,
-        belum_lunas: 0,
-    };
+        for (const trx of summaryResult.data ?? []) {
+            const nominal = Number(trx.total_transaksi ?? 0);
+            const jenisTrx = trx.kategori_transaksi?.jenis_transaksi;
+            if (jenisTrx === "Pemasukan") {
+                summary.total_pemasukan += nominal;
+            } else if (jenisTrx === "Pengeluaran") {
+                summary.total_pengeluaran += nominal;
+            }
 
-    for (const trx of allTransactions) {
-        if (trx.jenis_transaksi === "Pemasukan") {
-            summary.total_pemasukan += trx.total_transaksi;
-        } else if (trx.jenis_transaksi === "Pengeluaran") {
-            summary.total_pengeluaran += trx.total_transaksi;
+            if (trx.status_pembayaran === "Belum_Bayar") {
+                summary.belum_lunas += 1;
+            }
         }
 
-        if (trx.status_pembayaran === "Belum Bayar") {
-            summary.belum_lunas += 1;
-        }
+        const paginatedTransactions = (listResult.data ?? []).map((item) => {
+            const kunjungan = item.kunjungan ?? null;
+            const namaDariKunjungan =
+                kunjungan?.pengunjung?.nama_pengunjung ??
+                kunjungan?.riwayat_membership?.membership?.pengunjung?.nama_pengunjung ??
+                null;
+            const namaDariRiwayat =
+                item.riwayat_membership?.membership?.pengunjung?.nama_pengunjung ?? null;
+            const namaPengunjung = namaDariKunjungan ?? namaDariRiwayat;
+            const statusMembership =
+                kunjungan?.status_pengunjung ?? (item.id_riwayat ? "Membership" : null);
+            const waktuCheckIn = kunjungan?.waktu_check_in
+                ? `${String(kunjungan.waktu_check_in).slice(0, 5)} WIB`
+                : null;
+            const hasPengunjung = Boolean(kunjungan || item.id_riwayat);
+
+            return {
+                id_transaksi: item.id_transaksi,
+                kode_transaksi: item.kode_transaksi,
+                tanggal_transaksi: item.tanggal_transaksi,
+                deskripsi: item.deskripsi ?? null,
+                id_kategori: item.id_kategori,
+                nama_kategori: item.kategori_transaksi?.nama_kategori ?? null,
+                jenis_transaksi: item.kategori_transaksi?.jenis_transaksi ?? null,
+                metode_pembayaran: item.metode_pembayaran,
+                status_pembayaran: item.status_pembayaran
+                    ? item.status_pembayaran.replace(/_/g, " ")
+                    : null,
+                total_transaksi: Number(item.total_transaksi ?? 0),
+                pengunjung: hasPengunjung
+                    ? {
+                          id_kunjungan: item.id_kunjungan ?? null,
+                          nama: namaPengunjung,
+                          waktu_check_in: waktuCheckIn,
+                          status_membership: statusMembership,
+                      }
+                    : null,
+                detail_transaksi: (item.detail_transaksi ?? []).map((d) => ({
+                    id_detail_transaksi: d.id_detail_transaksi,
+                    id_produk: d.id_produk,
+                    nama_produk: d.produk?.nama_produk ?? null,
+                    jumlah_item: d.jumlah_item,
+                    harga_satuan: Number(d.harga_satuan),
+                    subtotal: Number(d.subtotal),
+                })),
+            };
+        });
+
+        const totalData = listResult.count ?? 0;
+        const totalPages = Math.ceil(totalData / limit);
+
+        return response(res, 200, "Data seluruh transaksi berhasil diambil", {
+            summary,
+            transactions: paginatedTransactions,
+            pagination: {
+                page,
+                limit,
+                total_data: totalData,
+                total_pages: totalPages,
+            },
+        });
+    } catch (err) {
+        return next(err);
     }
-
-    let filtered = allTransactions;
-
-    // Filter tab: Semua | Pemasukan | Pengeluaran | Belum_Bayar (Belum Lunas)
-    if (jenis) {
-        const normalized = jenis.toLowerCase().trim();
-        if (normalized === "pemasukan") {
-            filtered = filtered.filter((t) => t.jenis_transaksi === "Pemasukan");
-        } else if (normalized === "pengeluaran") {
-            filtered = filtered.filter((t) => t.jenis_transaksi === "Pengeluaran");
-        } else if (normalized === "belum_bayar" || normalized === "belum bayar" || normalized === "belum lunas") {
-            filtered = filtered.filter((t) => t.status_pembayaran === "Belum Bayar");
-        }
-    }
-
-    // Filter status pembayaran: Lunas | Belum_Bayar (Belum Bayar / Belum Lunas)
-    if (status_pembayaran) {
-        const normalizedStatus = status_pembayaran.toLowerCase().trim();
-        if (normalizedStatus === "lunas") {
-            filtered = filtered.filter((t) => t.status_pembayaran === "Lunas");
-        } else if (
-            normalizedStatus === "belum_bayar" ||
-            normalizedStatus === "belum bayar" ||
-            normalizedStatus === "belum lunas"
-        ) {
-            filtered = filtered.filter((t) => t.status_pembayaran === "Belum Bayar");
-        }
-    }
-
-    // Filter rentang tanggal (berdasarkan YYYY-MM-DD)
-    if (tanggal_mulai) {
-        const startStr = new Date(tanggal_mulai).toLocaleDateString("en-CA");
-        filtered = filtered.filter(
-            (t) => t.tanggal_transaksi && String(t.tanggal_transaksi).slice(0, 10) >= startStr
-        );
-    }
-
-    if (tanggal_akhir) {
-        const endStr = new Date(tanggal_akhir).toLocaleDateString("en-CA");
-        filtered = filtered.filter(
-            (t) => t.tanggal_transaksi && String(t.tanggal_transaksi).slice(0, 10) <= endStr
-        );
-    }
-
-    // Filter pencarian deskripsi, nama kategori, atau kode transaksi
-    if (search) {
-        const keyword = search.toLowerCase().trim();
-        filtered = filtered.filter(
-            (t) =>
-                t.deskripsi?.toLowerCase().includes(keyword) ||
-                t.nama_kategori?.toLowerCase().includes(keyword) ||
-                t.kode_transaksi?.toLowerCase().includes(keyword)
-        );
-    }
-
-    // Pagination (8 per halaman)
-    const limit = 8;
-    const totalData = filtered.length;
-    const totalPages = Math.ceil(totalData / limit);
-    const startIndex = (page - 1) * limit;
-    const paginatedTransactions = filtered.slice(startIndex, startIndex + limit);
-
-    return response(res, 200, "Data seluruh transaksi berhasil diambil", {
-        summary,
-        transactions: paginatedTransactions,
-        pagination: {
-            page,
-            limit,
-            total_data: totalData,
-            total_pages: totalPages,
-        },
-    });
 };
 
 export const addNewIncome = async (req, res, next) => {
