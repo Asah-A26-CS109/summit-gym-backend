@@ -10,8 +10,8 @@ const options = {
         },
         servers: [
             {
-                url: `http://${process.env.HOST || "localhost"}:${process.env.PORT || 3000}/api/v1`,
-                description: "Local server",
+                url: "/api/v1",
+                description: "Current server",
             },
         ],
         components: {
