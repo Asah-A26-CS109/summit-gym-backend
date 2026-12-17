@@ -173,8 +173,7 @@ export const getNonMemberVisitors = async (req, res, next) => {
         .order("tanggal_kunjungan", {
             referencedTable: "kunjungan",
             ascending: false,
-        })
-        .limit(1, { referencedTable: "kunjungan" });
+        });
 
     if (search) {
         const keyword = search.trim();
@@ -189,6 +188,7 @@ export const getNonMemberVisitors = async (req, res, next) => {
         .filter((p) => !p.membership || p.membership.length === 0)
         .map(({ membership, kunjungan, ...visitor }) => ({
             ...visitor,
+            total_kunjungan: (kunjungan ?? []).length,
             tanggal_kunjungan_terakhir: kunjungan?.[0]?.tanggal_kunjungan ?? null,
         }));
 

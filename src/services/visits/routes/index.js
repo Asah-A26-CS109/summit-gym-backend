@@ -285,6 +285,9 @@ router.get(
  *                       alamat_pengunjung:
  *                         type: string
  *                         example: Jl. Merdeka No. 10
+ *                       total_kunjungan:
+ *                         type: integer
+ *                         example: 3
  *                       tanggal_kunjungan_terakhir:
  *                         type: string
  *                         format: date
