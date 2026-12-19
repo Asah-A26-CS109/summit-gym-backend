@@ -7,7 +7,11 @@ meta {
 post {
   url: {{baseUrl}}/ai/predictions
   body: json
-  auth: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: 
 }
 
 body:json {
@@ -19,11 +23,11 @@ tests {
     // Arrange
     const expectedStatus = 401;
     const expectedMessage = "Token tidak ditemukan";
-
+  
     // Act
     const actualStatus = res.getStatus();
     const body = res.getBody();
-
+  
     // Assert
     expect(actualStatus).to.equal(expectedStatus);
     expect(body.message).to.equal(expectedMessage);

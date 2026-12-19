@@ -23,11 +23,11 @@ tests {
     // Arrange
     const expectedStatus = 200;
     const allowedLabels = ["Rendah", "Sedang", "Tinggi"];
-
+  
     // Act
     const actualStatus = res.getStatus();
     const body = res.getBody();
-
+  
     // Assert
     expect(actualStatus).to.equal(expectedStatus);
     expect(body.data).to.have.all.keys(

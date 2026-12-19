@@ -1,10 +1,23 @@
 import { Router } from "express";
+import { rateLimit } from "express-rate-limit";
 import { login, logout, refreshToken } from "../controllers/authentication-controllers.js";
 import validate from "../../../middlewares/validate.js";
 import verifyToken from "../../../middlewares/auth.js";
 import { postAuthenticationPayloadSchema, putAuthenticationPayloadSchema } from "../validators/schema.js";
 
 const router = Router();
+
+const loginRateLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 menit
+    limit: 10, // maksimal 10 percobaan per IP per 15 menit
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+        success: false,
+        message: "Terlalu banyak percobaan login, silakan coba lagi dalam 15 menit",
+        data: null,
+    },
+});
 
 /**
  * @swagger
@@ -34,8 +47,10 @@ const router = Router();
  *         description: Payload tidak valid
  *       401:
  *         description: Email atau password salah
+ *       429:
+ *         description: Terlalu banyak percobaan login (melebihi batas 10 request per 15 menit)
  */
-router.post("/login", validate(postAuthenticationPayloadSchema), login)
+router.post("/login", loginRateLimiter, validate(postAuthenticationPayloadSchema), login)
 
 /**
  * @swagger

@@ -9,7 +9,7 @@ import morgan from "morgan";
 
 const app = express();
 
-app.set("trust proxy", true);
+app.set("trust proxy", 1);
 app.use(
   morgan((tokens, req, res) => {
     const status = Number(tokens.status(req, res));
