@@ -180,29 +180,33 @@ export const getMemberVisits = async (req, res, next) => {
     // Cek apakah member ada
     const { data: member, error: errMember } = await supabase
         .from("membership")
-        .select("id_membership")
+        .select("id_membership, id_pengunjung")
         .eq("id_membership", id)
         .maybeSingle();
 
     if (errMember) return next(errMember);
     if (!member) return next(new NotFoundError("Member tidak ditemukan"));
 
-    // Ambil riwayat kunjungan milik member dengan pagination
+    // Ambil seluruh riwayat kunjungan milik pengunjung tersebut (sebelum & sesudah jadi member)
     const limit = 8;
     const startIndex = (page - 1) * limit;
     const endIndex = startIndex + limit - 1;
 
     const { data, count, error } = await supabase
         .from("kunjungan")
-        .select("id_kunjungan, tanggal_kunjungan, waktu_check_in, waktu_check_out, nomor_loker, riwayat_membership!inner (id_membership)", { count: "exact" })
-        .eq("riwayat_membership.id_membership", id)
+        .select("id_kunjungan, tanggal_kunjungan, waktu_check_in, waktu_check_out, nomor_loker", {
+            count: "exact",
+        })
+        .eq("id_pengunjung", member.id_pengunjung)
+        .order("tanggal_kunjungan", { ascending: false })
         .order("waktu_check_in", { ascending: false })
+        .order("id_kunjungan", { ascending: false })
         .range(startIndex, endIndex);
 
     if (error) return next(error);
 
-    // Buang properti riwayat_membership dan format waktu menjadi HH:MM WIB
-    const riwayat_kunjungan = data.map(({ riwayat_membership, ...visit }) => ({
+    // Format waktu menjadi HH:MM WIB
+    const riwayat_kunjungan = data.map((visit) => ({
         ...visit,
         waktu_check_in: visit.waktu_check_in
             ? `${String(visit.waktu_check_in).slice(0, 5)} WIB`
