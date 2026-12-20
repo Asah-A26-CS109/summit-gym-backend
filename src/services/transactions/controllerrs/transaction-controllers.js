@@ -147,7 +147,7 @@ export const getAllTransactions = async (req, res, next) => {
             const statusMembership =
                 kunjungan?.status_pengunjung ?? (item.id_riwayat ? "Membership" : null);
             const waktuCheckIn = kunjungan?.waktu_check_in
-                ? `${String(kunjungan.waktu_check_in).slice(0, 5)} WIB`
+                ? String(kunjungan.waktu_check_in).slice(0, 5)
                 : null;
             const hasPengunjung = Boolean(kunjungan || item.id_riwayat);
 

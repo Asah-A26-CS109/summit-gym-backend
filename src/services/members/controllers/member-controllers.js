@@ -218,14 +218,14 @@ export const getMemberVisits = async (req, res, next) => {
 
     if (error) return next(error);
 
-    // Format waktu menjadi HH:MM WIB
+    // Format waktu menjadi HH:MM
     const riwayat_kunjungan = data.map((visit) => ({
         ...visit,
         waktu_check_in: visit.waktu_check_in
-            ? `${String(visit.waktu_check_in).slice(0, 5)} WIB`
+            ? String(visit.waktu_check_in).slice(0, 5)
             : null,
         waktu_check_out: visit.waktu_check_out
-            ? `${String(visit.waktu_check_out).slice(0, 5)} WIB`
+            ? String(visit.waktu_check_out).slice(0, 5)
             : null,
     }));
 
