@@ -119,9 +119,10 @@ export const getAllMemberPredictions = async (req, res, next) => {
             const tanggalDaftar = m.tanggal_daftar;
             const tanggalAkhir = latestRiwayat.tanggal_akhir;
 
-            // Pastikan memenuhi validasi ketat FastAPI AI
+            // Pastikan memenuhi validasi ketat FastAPI AI & hanya member Aktif / Segera Berakhir
             if (!VALID_AI_PACKAGES.has(namaPaket)) continue;
             if (!tanggalDaftar || !tanggalAkhir) continue;
+            if (tanggalAkhir < tanggalAcuan) continue;
             if (tanggalDaftar > tanggalAkhir || tanggalDaftar > tanggalAcuan) continue;
 
             const jumlahPerpanjangan = Math.max(0, riwayatList.length - 1);
