@@ -17,6 +17,67 @@ const getNextTransactionCode = async () => {
     return generateTransactionCode(latestTransaction?.kode_transaksi ?? null);
 };
 
+const SUMMARY_BATCH_SIZE = 1000;
+
+const fetchTransactionSummary = async () => {
+    // 1. Ambil total baris transaksi (head-only) & daftar kategori (tabel sangat kecil) secara paralel
+    const [countResult, categoriesResult] = await Promise.all([
+        supabase.from("transaksi").select("id_transaksi", { count: "exact", head: true }),
+        supabase.from("kategori_transaksi").select("id_kategori, jenis_transaksi"),
+    ]);
+
+    if (countResult.error) throw countResult.error;
+    if (categoriesResult.error) throw categoriesResult.error;
+
+    const totalRows = countResult.count ?? 0;
+    const categoryTypeMap = new Map(
+        (categoriesResult.data ?? []).map((c) => [c.id_kategori, c.jenis_transaksi])
+    );
+
+    const summary = {
+        total_pemasukan: 0,
+        total_pengeluaran: 0,
+        jumlah_transaksi: totalRows,
+        belum_lunas: 0,
+    };
+
+    if (totalRows === 0) return summary;
+
+    // 2. Tarik seluruh batch (hanya 3 kolom ringan tanpa join) secara paralel
+    const totalBatches = Math.ceil(totalRows / SUMMARY_BATCH_SIZE);
+    const batchPromises = [];
+    for (let i = 0; i < totalBatches; i += 1) {
+        const from = i * SUMMARY_BATCH_SIZE;
+        const to = from + SUMMARY_BATCH_SIZE - 1;
+        batchPromises.push(
+            supabase
+                .from("transaksi")
+                .select("total_transaksi, status_pembayaran, id_kategori")
+                .range(from, to)
+        );
+    }
+
+    const batchResults = await Promise.all(batchPromises);
+    for (const batch of batchResults) {
+        if (batch.error) throw batch.error;
+        for (const trx of batch.data ?? []) {
+            const nominal = Number(trx.total_transaksi ?? 0);
+            const jenisTrx = categoryTypeMap.get(trx.id_kategori);
+            if (jenisTrx === "Pemasukan") {
+                summary.total_pemasukan += nominal;
+            } else if (jenisTrx === "Pengeluaran") {
+                summary.total_pengeluaran += nominal;
+            }
+
+            if (trx.status_pembayaran === "Belum_Bayar") {
+                summary.belum_lunas += 1;
+            }
+        }
+    }
+
+    return summary;
+};
+
 export const getAllTransactions = async (req, res, next) => {
     try {
         const { jenis, status_pembayaran, tanggal_mulai, tanggal_akhir, search, page } =
@@ -26,10 +87,8 @@ export const getAllTransactions = async (req, res, next) => {
         const startIndex = (page - 1) * limit;
         const endIndex = startIndex + limit - 1;
 
-        // 1. Query ringan untuk 4 summary card (tanpa join detail_transaksi / kunjungan / pengunjung)
-        const summaryPromise = supabase
-            .from("transaksi")
-            .select("total_transaksi, status_pembayaran, kategori_transaksi (jenis_transaksi)");
+        // 1. Query ringan untuk 4 summary card (seluruh data transaksi tanpa terpotong 1.000 baris)
+        const summaryPromise = fetchTransactionSummary();
 
         // 2. Jika ada filter search, cari id_kategori yang cocok (tabel kategori sangat kecil)
         let matchingCategoryIds = [];
@@ -109,31 +168,9 @@ export const getAllTransactions = async (req, res, next) => {
 
         listQuery = listQuery.range(startIndex, endIndex);
 
-        const [summaryResult, listResult] = await Promise.all([summaryPromise, listQuery]);
+        const [summary, listResult] = await Promise.all([summaryPromise, listQuery]);
 
-        if (summaryResult.error) return next(summaryResult.error);
         if (listResult.error) return next(listResult.error);
-
-        const summary = {
-            total_pemasukan: 0,
-            total_pengeluaran: 0,
-            jumlah_transaksi: (summaryResult.data ?? []).length,
-            belum_lunas: 0,
-        };
-
-        for (const trx of summaryResult.data ?? []) {
-            const nominal = Number(trx.total_transaksi ?? 0);
-            const jenisTrx = trx.kategori_transaksi?.jenis_transaksi;
-            if (jenisTrx === "Pemasukan") {
-                summary.total_pemasukan += nominal;
-            } else if (jenisTrx === "Pengeluaran") {
-                summary.total_pengeluaran += nominal;
-            }
-
-            if (trx.status_pembayaran === "Belum_Bayar") {
-                summary.belum_lunas += 1;
-            }
-        }
 
         const paginatedTransactions = (listResult.data ?? []).map((item) => {
             const kunjungan = item.kunjungan ?? null;
