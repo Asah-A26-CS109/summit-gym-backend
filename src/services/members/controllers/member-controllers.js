@@ -6,6 +6,22 @@ import generateTransactionCode from "../../../utils/transaction-code.js"
 import getMembershipStatus from "../utils/membership-status.js"
 import pickDefined from "../utils/pick-defined.js"
 
+const getTodayWIB = () =>
+    new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+
+const pickCurrentRiwayat = (riwayatList = []) => {
+    if (!riwayatList || riwayatList.length === 0) return null;
+    const today = getTodayWIB();
+    const activeToday = riwayatList.find(
+        (r) =>
+            r.tanggal_mulai &&
+            r.tanggal_akhir &&
+            r.tanggal_mulai <= today &&
+            r.tanggal_akhir >= today
+    );
+    return activeToday ?? riwayatList[0];
+};
+
 export const getAllMembers = async (req, res, next) => {
     const { nama, status, paket, page, risiko_ai } = req.validated;
 
@@ -14,8 +30,6 @@ export const getAllMembers = async (req, res, next) => {
         .order("id_membership", { ascending: false })
         .order("tanggal_mulai", {
             referencedTable: "riwayat_membership", ascending: false,
-        }).limit(1, {
-            referencedTable: "riwayat_membership"
         })
 
     if (nama) {
@@ -27,7 +41,7 @@ export const getAllMembers = async (req, res, next) => {
     if (error) return next(error);
 
     let result = data.map((item) => {
-        const riwayat = item.riwayat_membership?.[0] ?? null;
+        const riwayat = pickCurrentRiwayat(item.riwayat_membership);
 
         return {
             id_membership: item.id_membership,
@@ -90,7 +104,6 @@ export const getMemberById = async (req, res, next) => {
             referencedTable: "riwayat_membership",
             ascending: false,
         })
-        .limit(1, { referencedTable: "riwayat_membership" })
         .maybeSingle();
 
     if (error) {
@@ -101,7 +114,7 @@ export const getMemberById = async (req, res, next) => {
         return next(new NotFoundError("Member tidak ditemukan"));
     }
 
-    const latestRiwayat = data.riwayat_membership?.[0] ?? null;
+    const latestRiwayat = pickCurrentRiwayat(data.riwayat_membership);
 
     const result = {
         id_membership: data.id_membership,

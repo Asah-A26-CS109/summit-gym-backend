@@ -21,7 +21,7 @@ export const postMemberPayloadSchema = Joi.object({
     then: Joi.forbidden(),
     otherwise: Joi.required(),
   }),
-  no_telp: Joi.string().trim().when("id_pengunjung", {
+  no_telp: Joi.string().regex(/^[0-9]+$/).trim().when("id_pengunjung", {
     is: Joi.exist(),
     then: Joi.forbidden(),
     otherwise: Joi.required(),
@@ -49,7 +49,7 @@ export const postMemberPayloadSchema = Joi.object({
 export const patchMemberPayloadSchema = Joi.object({
   // Tabel pengunjung
   nama_pengunjung: Joi.string(),
-  no_telp: Joi.string(),
+  no_telp: Joi.string().regex(/^[0-9]+$/),
   jenis_kelamin: Joi.string().valid("Laki-Laki", "Wanita"),
   alamat_pengunjung: Joi.string(),
 

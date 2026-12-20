@@ -11,6 +11,7 @@ export const getAllSubscriptions = async (req, res, next) => {
         .select(
             "id_membership, nomor_kartu, pengunjung!inner (id_pengunjung, nama_pengunjung), riwayat_membership (id_riwayat, tanggal_mulai, tanggal_akhir, paket (id_paket, nama_paket))"
         )
+        .order("id_membership", { ascending: false })
         .order("tanggal_mulai", {
             referencedTable: "riwayat_membership",
             ascending: false,
