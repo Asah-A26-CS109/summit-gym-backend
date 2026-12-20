@@ -17,6 +17,7 @@ jobs:
         env:
           AI_SERVICE_URL: ${{ secrets.AI_SERVICE_URL }}
         run: |
+          set -o pipefail
           if [ -z "$AI_SERVICE_URL" ]; then
             echo "AI_SERVICE_URL belum diatur di GitHub Secrets, lewati wake-up AI."
             exit 0
@@ -25,7 +26,7 @@ jobs:
           BASE_AI_URL="${AI_SERVICE_URL%/}"
           echo "Membangunkan layanan AI di ${BASE_AI_URL}/health ..."
           curl --fail --silent --show-error \
-            --retry 5 --retry-delay 10 --retry-all-errors \
+            --retry 12 --retry-delay 10 --retry-all-errors \
             --max-time 60 \
             "${BASE_AI_URL}/health" | jq .
 
@@ -33,10 +34,11 @@ jobs:
         env:
           BACKEND_URL: ${{ secrets.BACKEND_URL }}
         run: |
+          set -o pipefail
           BASE_BACKEND_URL="${BACKEND_URL%/}"
           echo "Membangunkan backend Express di ${BASE_BACKEND_URL}/health ..."
           curl --fail --silent --show-error \
-            --retry 5 --retry-delay 10 --retry-all-errors \
+            --retry 10 --retry-delay 10 --retry-all-errors \
             --max-time 60 \
             "${BASE_BACKEND_URL}/health" | jq .
 
