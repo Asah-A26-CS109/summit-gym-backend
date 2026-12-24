@@ -16,6 +16,8 @@ jobs:
       - name: Wake up AI Service (FastAPI)
         env:
           AI_SERVICE_URL: ${{ secrets.AI_SERVICE_URL }}
+          SNAPDEPLOY_API_KEY: ${{ secrets.SNAPDEPLOY_API_KEY }}
+          SNAPDEPLOY_AI_CONTAINER_ID: ${{ secrets.SNAPDEPLOY_AI_CONTAINER_ID }}
         run: |
           set -o pipefail
           if [ -z "$AI_SERVICE_URL" ]; then
@@ -23,12 +25,51 @@ jobs:
             exit 0
           fi
 
+          if [ -n "$SNAPDEPLOY_API_KEY" ] && [ -n "$SNAPDEPLOY_AI_CONTAINER_ID" ]; then
+            echo "Mengirim perintah wake ke SnapDeploy untuk container ${SNAPDEPLOY_AI_CONTAINER_ID} ..."
+            WAKE_STATUS=$(curl --silent --show-error --max-time 30 \
+              -o /tmp/snapdeploy-wake.out -w "%{http_code}" \
+              -X POST "https://snapdeploy.dev/api/mobile/containers/${SNAPDEPLOY_AI_CONTAINER_ID}/wake" \
+              -H "X-API-Key: ${SNAPDEPLOY_API_KEY}")
+
+            echo "SnapDeploy wake response (HTTP ${WAKE_STATUS}):"
+            cat /tmp/snapdeploy-wake.out
+            echo ""
+
+            if [ "$WAKE_STATUS" = "401" ] || [ "$WAKE_STATUS" = "403" ]; then
+              echo "Gagal autentikasi ke SnapDeploy API. Pastikan SNAPDEPLOY_API_KEY valid dengan scope minimal 'deploy'."
+              exit 1
+            elif [ "$WAKE_STATUS" = "402" ]; then
+              echo "Kuota jam gratis SnapDeploy habis (HTTP 402)."
+              exit 1
+            fi
+          else
+            echo "SNAPDEPLOY_API_KEY atau SNAPDEPLOY_AI_CONTAINER_ID belum diatur, langsung cek /health ..."
+          fi
+
           BASE_AI_URL="${AI_SERVICE_URL%/}"
-          echo "Membangunkan layanan AI di ${BASE_AI_URL}/health ..."
-          curl --fail --silent --show-error \
-            --retry 12 --retry-delay 10 --retry-all-errors \
-            --max-time 60 \
-            "${BASE_AI_URL}/health" | jq .
+          echo "Menunggu layanan AI aktif di ${BASE_AI_URL}/health ..."
+
+          MAX_ATTEMPTS=18
+          SLEEP_SECONDS=10
+          for i in $(seq 1 "$MAX_ATTEMPTS"); do
+            HTTP_CODE=$(curl --silent --show-error --max-time 30 \
+              -o /tmp/ai-health.out -w "%{http_code}" \
+              "${BASE_AI_URL}/health" || true)
+
+            if [ "$HTTP_CODE" = "200" ] && jq -e . /tmp/ai-health.out >/dev/null 2>&1; then
+              echo "Layanan AI aktif pada percobaan ke-${i}."
+              jq . /tmp/ai-health.out
+              exit 0
+            fi
+
+            echo "Percobaan ${i}/${MAX_ATTEMPTS}: layanan AI belum siap (HTTP ${HTTP_CODE}), tunggu ${SLEEP_SECONDS} detik..."
+            sleep "$SLEEP_SECONDS"
+          done
+
+          echo "Layanan AI belum merespons JSON valid setelah ${MAX_ATTEMPTS} percobaan."
+          cat /tmp/ai-health.out || true
+          exit 1
 
       - name: Wake up Backend Express
         env:
